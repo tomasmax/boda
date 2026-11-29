@@ -1,0 +1,425 @@
+---
+/*
+ * Lugar y fecha: collage de tres fotos impresas sobre un álbum (aérea, piscina y patio) y los datos de la boda.
+ * Fecha y hora salen de site.md (weddingDate) y de la ceremonia de 03-boda.md; el lugar y el enlace, de 02-lugar.md.
+ *
+ * Collage: el contenedor tiene relación de aspecto fija (reserva su altura) y las fotos se colocan con
+ * posiciones en cqi (% del ancho del collage). Escritorio (≥ 900 px): la aérea al fondo y las dos cuadradas
+ * solapadas. Móvil: la aérea a todo el ancho y las cuadradas debajo, cada una con su cinta.
+ *
+ * Movimiento (solo con reduced-motion: no-preference; si no, es el estado final):
+ *   al entrar en pantalla (una vez, con IntersectionObserver) las cuadradas se asientan (700 ms, desfase 150 ms)
+ *   y cada cinta se pega al terminar su foto (250 ms). Solo transform, sin opacidad.
+ * Escritorio con ratón: la foto en hover se endereza 1,5° y sube 4 px (200 ms).
+ */
+import { Picture } from 'astro:assets';
+import { getCollection, getEntry, render } from 'astro:content';
+import Section from './Section.astro';
+import lugarImg from '../assets/lugar-casa-miralles.png';
+import piscinaImg from '../assets/casa-miralles-piscina.webp';
+import patioImg from '../assets/casa-miralles-patio.webp';
+import cinta from '../assets/hero-cinta.png';
+
+const site = (await getCollection('site'))[0];
+if (!site) throw new Error('Falta src/content/site/site.md');
+
+const lugar = await getEntry('sections', '02-lugar');
+if (!lugar) throw new Error('Falta src/content/sections/02-lugar.md');
+const boda = await getEntry('sections', '03-boda');
+const ceremonia = boda?.data.timeline.find((item) => item.icon === 'ceremonia')?.time;
+
+const fecha = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+}).format(site.data.weddingDate);
+
+// Si el enlace aún no es una URL https, se usa la búsqueda de Google Maps por el nombre del lugar.
+const fallbackMaps = 'https://www.google.com/maps/search/?api=1&query=Casa+Miralles+Cardona';
+const mapsHref = lugar.data.mapsUrl?.startsWith('https://') ? lugar.data.mapsUrl : fallbackMaps;
+const placeName = lugar.data.placeName ?? site.data.place;
+const hasBody = lugar.body?.trim().length ? true : false;
+const { Content } = hasBody ? await render(lugar) : { Content: null };
+
+// Anchuras de imagen: 400 / 700 / 1000 px. Los `sizes` siguen las posiciones del collage (ver estilos).
+const PHOTO_WIDTHS = [400, 700, 1000];
+const TAPE_WIDTHS = [200, 320];
+---
+
+<Section id="lugar" title={lugar.data.title} align={lugar.data.align} wide>
+  <div class="lugar">
+    <div class="collage" data-collage>
+      <figure class="shot shot--base">
+        <div class="print">
+          <Picture
+            src={lugarImg}
+            formats={['avif', 'webp']}
+            fallbackFormat="webp"
+            widths={PHOTO_WIDTHS}
+            sizes="(min-width: 900px) min(44vw, 760px), calc(100vw - 48px)"
+            alt="Vista aérea de Casa Miralles"
+            loading="lazy"
+            decoding="async"
+            class="print-img"
+          />
+        </div>
+      </figure>
+
+      <figure class="shot shot--sq shot--piscina">
+        <div class="print">
+          <Picture
+            src={piscinaImg}
+            formats={['avif', 'webp']}
+            fallbackFormat="webp"
+            widths={PHOTO_WIDTHS}
+            sizes="(min-width: 900px) min(25vw, 430px), calc((100vw - 48px) * 0.48)"
+            alt="Fachada de Casa Miralles con la piscina"
+            loading="lazy"
+            decoding="async"
+            class="print-img"
+          />
+        </div>
+        <Picture
+          src={cinta}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={TAPE_WIDTHS}
+          sizes="(min-width: 900px) min(11vw, 190px), calc((100vw - 48px) * 0.21)"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="tape tape--piscina"
+        />
+      </figure>
+
+      <figure class="shot shot--sq shot--patio">
+        <div class="print">
+          <Picture
+            src={patioImg}
+            formats={['avif', 'webp']}
+            fallbackFormat="webp"
+            widths={PHOTO_WIDTHS}
+            sizes="(min-width: 900px) min(25vw, 430px), calc((100vw - 48px) * 0.48)"
+            alt="Patio de Casa Miralles preparado para la cena, con guirnaldas de luces"
+            loading="lazy"
+            decoding="async"
+            class="print-img"
+          />
+        </div>
+        <Picture
+          src={cinta}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={TAPE_WIDTHS}
+          sizes="(min-width: 900px) min(11vw, 190px), calc((100vw - 48px) * 0.21)"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="tape tape--patio"
+        />
+      </figure>
+    </div>
+
+    <div class="lugar-info">
+      <div class="field">
+        <p class="field-label">FECHA</p>
+        <p class="field-value">
+          {fecha}
+          {ceremonia && <span class="field-time"> · {ceremonia}</span>}
+        </p>
+      </div>
+
+      <div class="field">
+        <p class="field-label">LUGAR</p>
+        <p class="field-value field-value--lead">
+          <a class="place-link" href={mapsHref} rel="noopener" target="_blank">
+            {placeName}
+            <span class="visually-hidden"> (ver ubicación en Google Maps, se abre en una pestaña nueva)</span>
+          </a>
+        </p>
+      </div>
+
+      {Content && (
+        <div class="prose">
+          <Content />
+        </div>
+      )}
+
+      {lugar.data.parking && <p class="parking">{lugar.data.parking}</p>}
+    </div>
+  </div>
+</Section>
+
+<style>
+  .lugar {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  /* Collage. Móvil por defecto; escritorio en el media query de abajo.
+     container-type hace que cqi sea el ancho del collage. La altura sale de aspect-ratio,
+     así que la sección reserva el espacio y nada se sale hacia la siguiente. */
+  .collage {
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: 1 / 1.14;
+  }
+
+  .shot {
+    position: absolute;
+    margin: 0;
+    transform: rotate(var(--r, 0deg));
+  }
+
+  /* Foto impresa: marco marfil fino, sin sombra */
+  .print {
+    padding: 7px;
+    background: var(--c-ink);
+  }
+
+  .print-img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    object-fit: cover;
+  }
+
+  .shot--base .print-img {
+    aspect-ratio: 3 / 2;
+  }
+
+  .shot--sq .print-img {
+    aspect-ratio: 1;
+  }
+
+  /* Cinta: la de la portada, en la parte de arriba de cada foto cuadrada, centrada y ligeramente girada */
+  .tape {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    inline-size: 44%;
+    block-size: auto;
+    transform: translate(-50%, -50%) rotate(var(--tr, 0deg));
+    z-index: 2;
+  }
+
+  /* Móvil: aérea a todo el ancho; las cuadradas, lado a lado, solapadas entre sí y ~12 % sobre el borde inferior */
+  .shot--base {
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 100cqi;
+    z-index: 1;
+  }
+
+  .shot--piscina {
+    inset-block-start: 61cqi;
+    inset-inline-start: 3cqi;
+    inline-size: 48cqi;
+    z-index: 2;
+    --r: -2deg;
+    --r-from: -8deg;
+    --tr: -4deg;
+  }
+
+  .shot--patio {
+    inset-block-start: 63cqi;
+    inset-inline-start: 47cqi;
+    inline-size: 48cqi;
+    z-index: 3;
+    --r: 2deg;
+    --r-from: 8deg;
+    --tr: 3deg;
+  }
+
+  .lugar-info {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .field-label {
+    font-size: var(--fs-secondary);
+    font-weight: 500;
+    color: var(--c-ink-2);
+  }
+
+  .field-value {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-time);
+    line-height: var(--lh-time);
+  }
+
+  .field-value--lead {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .field-time {
+    white-space: nowrap;
+  }
+
+  .prose :global(p) {
+    max-inline-size: var(--measure);
+    color: var(--c-ink-2);
+  }
+
+  /* The place name is the link to the location (one mention of Casa Miralles) */
+  .place-link {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+    transition: text-decoration-color var(--motion-200) var(--ease-out);
+  }
+
+  .place-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .parking {
+    font-size: var(--fs-secondary);
+    color: var(--c-ink-2);
+  }
+
+  /* Escritorio: collage a la izquierda (~57 % del ancho) y texto a la derecha, centrados en vertical */
+  @media (min-width: 900px) {
+    .lugar {
+      /* Collage takes ~2/3 of the row and grows with the viewport;
+         the text column keeps a readable minimum. */
+      grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+      align-items: center;
+      gap: clamp(2.5rem, 0.5rem + 3.5vw, 5rem);
+    }
+
+    /* Staggered collage: each photo only touches the others at a corner,
+       so all three stay readable. Coordinates are in cqi (collage width). */
+    .collage {
+      aspect-ratio: 1 / 1.06;
+    }
+
+    /* Aerial: large, top-left, no rotation (~84 × 58 cqi incl. border) */
+    .shot--base {
+      inline-size: 84cqi;
+    }
+
+    /* Both squares sit BELOW the aerial, only overlapping its bottom edge,
+       and use the free space underneath. */
+
+    /* Patio: lower-left */
+    .shot--patio {
+      inset-block-start: 53cqi;
+      inset-inline-start: 5cqi;
+      inline-size: 44cqi;
+      --r: 2.5deg;
+      --r-from: 8.5deg;
+      --tr: 3deg;
+    }
+
+    /* Piscina: lower-right, sticking out only slightly past the aerial's right edge */
+    .shot--piscina {
+      inset-block-start: 57cqi;
+      inset-inline-start: 49cqi;
+      inline-size: 44cqi;
+      --r: -3deg;
+      --r-from: -9deg;
+      --tr: -4deg;
+    }
+
+    .tape {
+      inline-size: 44%;
+    }
+  }
+
+  /* Movimiento: solo con reduced-motion: no-preference y tras la entrada en pantalla (clase .is-in).
+     Sin la clase, las fotos están en su posición final. Los estados de "from" solo se aplican durante la animación
+     (fill "backwards"), así que el hover de escritorio funciona después. */
+  @media (prefers-reduced-motion: no-preference) {
+    .collage.is-in .shot--piscina {
+      animation: shot-settle 700ms var(--ease-settle) 0ms backwards;
+    }
+
+    .collage.is-in .shot--patio {
+      animation: shot-settle 700ms var(--ease-settle) 150ms backwards;
+    }
+
+    .collage.is-in .tape--piscina {
+      animation: tape-stick 250ms var(--ease-out) 700ms backwards;
+    }
+
+    .collage.is-in .tape--patio {
+      animation: tape-stick 250ms var(--ease-out) 850ms backwards;
+    }
+  }
+
+  /* Hover (solo ratón, solo escritorio, sin movimiento reducido): se endereza y sube 4 px */
+  @media (hover: hover) and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .shot--sq {
+      transition: transform var(--motion-200) var(--ease-out);
+    }
+
+    .shot--piscina:hover {
+      transform: rotate(-1.5deg) translateY(-4px);
+    }
+
+    .shot--patio:hover {
+      transform: rotate(1deg) translateY(-4px);
+    }
+  }
+
+  @keyframes shot-settle {
+    from {
+      transform: rotate(var(--r-from)) translateY(16px);
+    }
+    to {
+      transform: rotate(var(--r)) translateY(0);
+    }
+  }
+
+  @keyframes tape-stick {
+    from {
+      transform: translate(-50%, -50%) rotate(var(--tr)) scale(1.06);
+    }
+    to {
+      transform: translate(-50%, -50%) rotate(var(--tr)) scale(1);
+    }
+  }
+</style>
+
+<script>
+  import { onPage } from '../scripts/page';
+
+  // Dispara la entrada del collage una sola vez, al verlo. Sin movimiento reducido no hace nada.
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-collage]');
+    if (!root) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!('IntersectionObserver' in window)) {
+      root.classList.add('is-in');
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          root.classList.add('is-in');
+          io.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(root);
+    return () => io.disconnect();
+  });
+</script>

@@ -1,0 +1,100 @@
+---
+/*
+ * Envoltorio de sección compartido: ancla (id), título y subtítulo, y contenido en la ranura.
+ * align decide dónde cae el título en escritorio; en móvil todo se alinea a la izquierda.
+ */
+interface Props {
+  id: string;
+  title: string;
+  align?: 'left' | 'center' | 'right';
+  headline?: string;
+  /* lead: sans de entradilla (LA BODA). statement: serif itálica grande (Dónde alojarse, Formal & colorful). */
+  headlineStyle?: 'lead' | 'statement';
+  /* wide: on large screens the section may grow past the standard container (photo-heavy sections). */
+  wide?: boolean;
+}
+
+const { id, title, align = 'left', headline, headlineStyle = 'lead', wide = false } = Astro.props;
+const titleId = `${id}-titulo`;
+---
+
+<section id={id} class="section" data-align={align} data-wide={wide || undefined} aria-labelledby={titleId}>
+  <div class="section-inner">
+    <header class="section-head">
+      <h2 id={titleId} class="section-title">
+        {title}
+      </h2>
+      {headline && (
+        <p class:list={['section-lead', { 'section-lead--statement': headlineStyle === 'statement' }]}>{headline}</p>
+      )}
+    </header>
+    <div class="section-body">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .section {
+    padding-block: var(--section-pad-y);
+    padding-inline: var(--gutter);
+  }
+
+  .section-inner {
+    max-inline-size: var(--container);
+    margin-inline: auto;
+  }
+
+  /* Wide sections grow with the viewport up to 100rem (1600 px) */
+  .section[data-wide] .section-inner {
+    max-inline-size: max(var(--container), min(100%, 100rem));
+  }
+
+  .section-head {
+    margin-block-end: var(--section-title-gap);
+    text-align: left;
+  }
+
+  .section-title {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: var(--fs-section);
+    line-height: 1.2;
+    letter-spacing: var(--track-caps);
+    text-transform: uppercase;
+  }
+
+  .section-lead {
+    margin-block-start: var(--space-4);
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+  }
+
+  .section-lead--statement {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-statement);
+    line-height: var(--lh-statement);
+    letter-spacing: -0.01em;
+    color: var(--c-ink);
+    text-wrap: balance;
+    margin-block-start: var(--space-5);
+  }
+
+  /* Escritorio: el título cae a la izquierda, al centro o a la derecha. */
+  @media (min-width: 768px) {
+    .section[data-align='center'] .section-head {
+      text-align: center;
+    }
+    .section[data-align='right'] .section-head {
+      text-align: right;
+    }
+    .section[data-align='center'] .section-lead {
+      margin-inline: auto;
+    }
+    .section[data-align='right'] .section-lead {
+      margin-inline-start: auto;
+    }
+  }
+</style>

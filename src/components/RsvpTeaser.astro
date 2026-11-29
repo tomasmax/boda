@@ -1,0 +1,124 @@
+---
+/*
+ * RSVP teaser (id="rsvp"). Titular de 07-rsvp.md; la fecha límite sale de site.md (rsvpDeadline).
+ * Título a la izquierda. El botón va a /rsvp; si la URL trae ?c=CODIGO, el script
+ * añade el código al enlace y cambia la etiqueta a "Confirmar asistencia".
+ * Sin JavaScript sigue funcionando: el enlace base es /rsvp.
+ */
+import { getEntry } from 'astro:content';
+import Section from './Section.astro';
+import { formatDeadline } from '../lib/dates';
+import { withBase } from '../lib/url';
+
+const site = await getEntry('site', 'site');
+if (!site) throw new Error('Falta src/content/site/site.md');
+
+const entry = await getEntry('sections', '07-rsvp');
+if (!entry) throw new Error('Falta src/content/sections/07-rsvp.md');
+const { title, headline } = entry.data;
+const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadline(site.data.rsvpDeadline)}.`;
+---
+
+<Section id="rsvp" title={title} align="left">
+  <div class="rsvp__body">
+    {headline && <p class="rsvp__script">{headline}</p>}
+    <p class="rsvp__lead">Esperamos que sí.</p>
+    <p class="rsvp__deadline">{deadlineText}</p>
+
+    <div class="rsvp__actions">
+      <a id="rsvp-cta" class="btn-primary" href={withBase('rsvp/')}>
+        Confirmar asistencia
+      </a>
+      <p class="rsvp__help">Usen el enlace personal de su invitación.</p>
+    </div>
+  </div>
+</Section>
+
+<script>
+  // Si la URL trae ?c=CODIGO, el botón lleva ese código a /rsvp.
+  // onPage: se repite tras cada navegación de View Transitions (ver scripts/page.ts).
+  import { onPage } from '../scripts/page';
+  import { withBase } from '../lib/url';
+
+  onPage(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('c');
+      const cta = document.getElementById('rsvp-cta');
+      if (code && cta instanceof HTMLAnchorElement) {
+        cta.href = `${withBase('rsvp/')}?c=${encodeURIComponent(code)}`;
+        cta.textContent = 'Confirmar asistencia';
+      }
+    } catch {
+      // Sin acceso a la URL: el enlace base a /rsvp se mantiene.
+    }
+  });
+</script>
+
+<style>
+  .rsvp__body {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    max-inline-size: 40rem;
+  }
+  /* Titular grande de la sección. El padding vertical deja sitio a los trazos de la script para que no se corten. */
+  .rsvp__script {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(3rem, 2rem + 4vw, 5.5rem);
+    line-height: 1.2;
+    padding-block: 0.15em;
+    margin-block-end: var(--space-2);
+  }
+  .rsvp__lead {
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+  }
+  .rsvp__deadline {
+    font-size: var(--fs-body);
+    color: var(--c-ink-2);
+  }
+  .rsvp__actions {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+    inline-size: 100%;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 48px;
+    padding-inline: var(--space-6);
+    background: var(--c-ink);
+    color: var(--c-canvas);
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: var(--fs-body);
+    text-decoration: none;
+    text-align: center;
+    transition: opacity var(--motion-150) var(--ease-out);
+  }
+  .btn-primary:hover {
+    opacity: 0.88;
+  }
+  .btn-primary:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 3px;
+  }
+  .rsvp__help {
+    font-size: var(--fs-meta);
+    color: var(--c-ink-3);
+  }
+  @media (min-width: 48rem) {
+    .rsvp__actions {
+      inline-size: auto;
+      grid-template-columns: auto;
+    }
+    .btn-primary {
+      min-inline-size: 16rem;
+    }
+  }
+</style>

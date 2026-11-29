@@ -1,0 +1,261 @@
+---
+/*
+ * Navegación fija. Escritorio: cinco enlaces centrados. Móvil: monograma + botón "Menú"
+ * que abre un overlay a pantalla completa (ver src/scripts/nav.ts).
+ * Los enlaces apuntan a las anclas de index.astro, en el mismo orden que la página:
+ * #lugar, #alojamiento, #rsvp, #faq, #contacto.
+ * "LA BODA" lleva al bloque de lugar y fecha (#lugar). Regalos no está en el menú.
+ */
+import { getCollection } from 'astro:content';
+
+const site = (await getCollection('site'))[0];
+if (!site) throw new Error('Falta src/content/site/site.md');
+
+// "Irlanda & Tomas" → "I & T" para el monograma de móvil.
+const monogram = site.data.coupleNames
+  .split('&')
+  .map((name) => name.trim().charAt(0).toUpperCase())
+  .join(' & ');
+
+// label: escritorio (mayúsculas, tal cual el diseño). menu: móvil, en serif itálica.
+const links = [
+  { href: '#lugar', label: 'LA BODA', menu: 'La boda' },
+  { href: '#alojamiento', label: 'VIAJE', menu: 'Viaje' },
+  { href: '#rsvp', label: 'RSVP', menu: 'RSVP' },
+  { href: '#faq', label: 'FAQs', menu: 'FAQs' },
+  { href: '#contacto', label: 'CONTACTO', menu: 'Contacto' },
+];
+---
+
+<header class="nav" data-nav>
+  <div class="nav-bar">
+    <a class="nav-mono" href="#inicio" aria-label={`Inicio, ${site.data.coupleNames}`}>
+      {monogram}
+    </a>
+
+    <nav class="nav-desk" aria-label="Principal">
+      <ul class="nav-links">
+        {links.map((link) => (
+          <li>
+            <a class="nav-link" href={link.href} data-nav-link>
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-movil" data-menu-toggle>
+      Menú
+    </button>
+  </div>
+
+  <div id="menu-movil" class="menu" role="dialog" aria-modal="true" aria-label="Menú" data-menu hidden>
+    <div class="menu-bar">
+      <span class="nav-mono" aria-hidden="true">
+        {monogram}
+      </span>
+      <button class="nav-toggle" type="button" data-menu-close>
+        Cerrar
+      </button>
+    </div>
+    <nav class="menu-nav" aria-label="Menú">
+      {links.map((link) => (
+        <a class="menu-link" href={link.href}>
+          {link.menu}
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 50;
+    background: transparent;
+    border-block-end: 1px solid transparent;
+  }
+
+  .nav.is-solid {
+    background: var(--c-canvas);
+    border-block-end-color: rgb(249 246 238 / 0.15);
+  }
+
+  .nav-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--nav-h-mobile);
+    padding-inline: var(--gutter);
+  }
+
+  /* Monograma y botón "Menú": solo en móvil */
+  .nav-mono {
+    font-family: var(--font-script);
+    font-size: 1.5rem;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--c-ink);
+  }
+
+  .nav-bar .nav-mono {
+    position: absolute;
+    inset-inline-start: var(--gutter);
+  }
+
+  .nav-toggle {
+    position: absolute;
+    inset-inline-end: var(--gutter);
+    min-inline-size: var(--size-touch);
+    min-block-size: var(--size-touch);
+    padding-inline: var(--space-2);
+    font-family: var(--font-sans);
+    font-size: var(--fs-secondary);
+    font-weight: 500;
+    color: var(--c-ink);
+    letter-spacing: var(--track-caps);
+    text-transform: uppercase;
+  }
+
+  .nav-desk {
+    display: none;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch);
+    padding-block: var(--space-2);
+    font-size: var(--fs-nav);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    color: var(--c-ink);
+    text-decoration: none;
+  }
+
+  /* Subrayado de la sección activa (y de hover) con transform */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 1px;
+    background: var(--c-ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--motion-150) var(--ease-out);
+  }
+
+  .nav-link.is-active::after,
+  .nav-link:hover::after {
+    transform: scaleX(1);
+  }
+
+  .nav-link:focus-visible {
+    outline-offset: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link::after {
+      transition: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .nav-bar {
+      min-block-size: var(--nav-h);
+    }
+
+    .nav-bar .nav-mono,
+    .nav-toggle,
+    .menu {
+      display: none;
+    }
+
+    .nav-desk {
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+    }
+  }
+
+  /* Menú a pantalla completa (móvil) */
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    background: var(--c-canvas);
+    overflow-y: auto;
+  }
+
+  .menu[hidden] {
+    display: none;
+  }
+
+  .menu-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--nav-h-mobile);
+    padding-inline: var(--gutter);
+  }
+
+  .menu-bar .nav-toggle {
+    position: static;
+  }
+
+  .menu-nav {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+    gap: var(--space-4);
+    padding: var(--space-8) var(--gutter);
+  }
+
+  .menu-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 56px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-statement);
+    line-height: 1.1;
+    color: var(--c-ink);
+    text-decoration: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu:not([hidden]) {
+      animation: menu-in var(--motion-200) var(--ease-out);
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/nav.ts';
+</script>

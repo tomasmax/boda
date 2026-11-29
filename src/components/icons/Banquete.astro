@@ -1,0 +1,37 @@
+---
+/*
+ * Banquete: plato con rama de olivo, tenedor y cuchillo (timeline 18:00).
+ * Fuente: references/assets/Banquete.svg, optimizado con svgo y guardado en src/assets/icons/banquete.svg (~87 KB).
+ * Es demasiado pesado para incrustarlo en el HTML de la página, así que se sirve como archivo y se muestra con <img>.
+ * Como es una imagen, no hereda currentColor: sus colores son los del archivo (marfil de la paleta).
+ * Decorativo: alt vacío y oculto a lectores de pantalla, salvo que se pase title.
+ */
+import banqueteUrl from '../../assets/icons/banquete.svg?url';
+
+export interface Props {
+  /** Rendered height in CSS px. Default 96. */
+  height?: number;
+  /** Rendered width in CSS px. Default: height times the icon's aspect ratio. */
+  width?: number;
+  /** Accessible name. Setting it makes the image meaningful; otherwise it is hidden from assistive tech. */
+  title?: string;
+  /** Extra classes on the <img> (passthrough). */
+  class?: string;
+}
+
+const ASPECT = 164 / 108;
+const { height = 96, width, title, class: className } = Astro.props;
+const w = width ?? Math.round(height * ASPECT * 100) / 100;
+const labelled = typeof title === 'string' && title.length > 0;
+---
+
+<img
+  src={banqueteUrl}
+  width={w}
+  height={height}
+  class:list={['icon icon-banquete', className]}
+  alt={labelled ? title : ''}
+  aria-hidden={labelled ? undefined : 'true'}
+  loading="lazy"
+  decoding="async"
+/>

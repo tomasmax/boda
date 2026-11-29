@@ -1,0 +1,172 @@
+---
+/*
+ * Contador "Nos vemos en…": días, horas, minutos y segundos. El valor inicial se calcula aquí, en el build,
+ * con la misma función que usa el cliente (src/scripts/countdown-core.ts). El script lo actualiza cada segundo.
+ * Las cifras no son aria-live (los segundos no se anuncian); solo el titular lo es.
+ * Estados: normal → "¡Ya casi!" (≤ 30 días) → "¡Hoy nos casamos!" (día de la boda) → "¡Gracias por venir!".
+ */
+import { getCollection, getEntry } from 'astro:content';
+import { countdownValue, formatUnit, unitWords, type CountdownState } from '../scripts/countdown-core';
+
+const site = (await getCollection('site'))[0];
+if (!site) throw new Error('Falta src/content/site/site.md');
+
+const hero = await getEntry('sections', '01-hero');
+if (!hero?.data.countdown) throw new Error('Falta el bloque countdown en src/content/sections/01-hero.md');
+const { label, soon, today, after } = hero.data.countdown;
+
+const boda = await getEntry('sections', '03-boda');
+if (!boda) throw new Error('Falta src/content/sections/03-boda.md');
+const ceremonia = boda.data.timeline.find((item) => item.icon === 'ceremonia')?.time;
+if (!ceremonia) {
+  throw new Error('Falta el paso "ceremonia" (icon: ceremonia) en la timeline de src/content/sections/03-boda.md');
+}
+
+// La fecha de la boda llega como medianoche UTC; su día se lee en UTC para no desplazarlo.
+const weddingDay = site.data.weddingDate.toISOString().slice(0, 10);
+
+const labels: Record<CountdownState, string> = { normal: label, soon, today, after };
+const value = countdownValue(new Date(), weddingDay, ceremonia);
+const words = unitWords(value);
+
+const columns = (['days', 'hours', 'minutes', 'seconds'] as const).map((key) => ({
+  key,
+  value: formatUnit(key, value[key]),
+  word: words[key],
+}));
+---
+
+<section
+  id="cuenta"
+  class="countdown"
+  data-countdown
+  data-state={value.state}
+  data-wedding={weddingDay}
+  data-ceremony={ceremonia}
+  data-labels={JSON.stringify(labels)}
+>
+  <h2 class="cd-heading" aria-live="polite" data-cd-heading>
+    {labels[value.state]}
+  </h2>
+
+  <div class="cd-grid" data-cd-grid hidden={!value.showNumbers}>
+    {columns.map((col, i) => (
+      <>
+        <div class="cd-cell">
+          <span class="cd-num" data-cd-num={col.key}>
+            {[...String(col.value)].map((ch) => (
+              <span class="cd-digit">
+                <span class="cd-val">{ch}</span>
+              </span>
+            ))}
+          </span>
+          <span class="cd-unit" data-cd-unit={col.key}>
+            {col.word}
+          </span>
+        </div>
+        {i < columns.length - 1 && <span class="cd-rule" aria-hidden="true" />}
+      </>
+    ))}
+  </div>
+</section>
+
+<style>
+  .countdown {
+    padding-block: var(--section-pad-y);
+    padding-inline: var(--gutter);
+    text-align: center;
+  }
+
+  .cd-heading {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-script);
+    line-height: 1.15;
+    color: var(--c-ink);
+  }
+
+  .cd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr 1px 1fr 1px 1fr;
+    align-items: stretch;
+    max-inline-size: 42rem;
+    margin-block-start: var(--space-7);
+    margin-inline: auto;
+  }
+
+  .cd-grid[hidden] {
+    display: none;
+  }
+
+  .cd-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3); /* 12 px entre cifra y unidad: deja pasar la cola de el 9 y el 7 */
+    min-inline-size: 0;
+  }
+
+  /* Las cifras antiguas (9, 7) bajan del módulo: line-height 1.2 deja sitio para la cola sin pisar la unidad */
+  .cd-num {
+    display: block;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-countdown);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Each digit is its own fixed-width cell: Cormorant's old-style figures are
+     proportional, so without a fixed width the number shifts sideways on every tick.
+     The vertical clip hides the rolling digits; horizontally it is open so the
+     italic overhang is never cut. */
+  .cd-digit {
+    position: relative;
+    display: inline-block;
+    inline-size: 0.56em;
+    text-align: center;
+    clip-path: inset(0 -0.3em);
+  }
+
+  .cd-val {
+    display: block;
+  }
+
+  .cd-unit {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--fs-secondary);
+    line-height: 1.4;
+    color: var(--c-ink-2);
+  }
+
+  /* El filete ocupa exactamente la altura de cifra + unidad */
+  .cd-rule {
+    align-self: stretch;
+    background: var(--c-line);
+  }
+
+  /* Outgoing digit during the roll (inserted by the script) */
+  .cd-digit .cd-ghost {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Cuatro columnas en 375 px: cifras algo menores para que "209" quepa en su columna */
+  @media (max-width: 767.98px) {
+    .cd-num {
+      font-size: clamp(2.25rem, 2rem + 2vw, 3rem);
+    }
+
+    .cd-unit {
+      font-size: var(--fs-meta);
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/countdown.ts';
+</script>

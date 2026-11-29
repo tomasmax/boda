@@ -1,0 +1,372 @@
+---
+/*
+ * Marcado del flujo RSVP. El controlador (src/scripts/rsvp.ts) elige la vista,
+ * clona las tarjetas de persona desde <template>, valida y envía.
+ * Estilos en ./rsvp.css.
+ * La fecha límite llega como prop desde rsvp.astro (site.md). El controlador la lee de data-deadline.
+ * El enlace a la página privada no va en el HTML: rsvp.ts lo añade tras un envío con weekend:true.
+ */
+import './rsvp.css';
+import { formatDeadline } from '../../lib/dates';
+import { withBase } from '../../lib/url';
+
+interface Props {
+  deadline: Date;
+}
+
+const { deadline } = Astro.props;
+const deadlineLabel = formatDeadline(deadline);
+// Enlaces a la home (con la base del sitio) y a su sección de contacto.
+const home = withBase('');
+const contactHref = withBase('#contacto');
+---
+
+<div class="rsvp" data-rsvp data-deadline={deadline.toISOString()}>
+  <noscript>
+    <p class="empty__text">Para confirmar su asistencia necesitan activar JavaScript.</p>
+  </noscript>
+
+  <p class="visually-hidden" aria-live="polite" data-status></p>
+  <h1 class="rsvp__title">RSVP</h1>
+
+  <!-- Carga: solo aparece si tarda más de 300 ms -->
+  <div class="view" data-view="loading" hidden aria-busy="true">
+    <span class="visually-hidden">Cargando su invitación</span>
+    <div class="sk sk--greeting" aria-hidden="true"></div>
+    <div class="sk sk--line" aria-hidden="true"></div>
+    <div class="sk sk--card" aria-hidden="true"></div>
+    <div class="sk sk--card" aria-hidden="true"></div>
+  </div>
+
+  <!-- Producción sin PUBLIC_RSVP_API_URL: el formulario todavía no existe -->
+  <div class="view" data-view="soon" hidden>
+    <h2 class="empty__title" tabindex="-1" data-focus-title>
+      Muy pronto
+    </h2>
+    <p class="empty__text">
+      El formulario de confirmación estará disponible muy pronto. Les avisaremos cuando puedan confirmar su asistencia.
+    </p>
+    <p class="meta">
+      <a href={home}>Volver a la web</a>
+    </p>
+  </div>
+
+  <!-- Sin código o código no encontrado -->
+  <div class="view" data-view="lookup" hidden>
+    <h2 class="empty__title" tabindex="-1" data-focus-title>
+      No encontramos su invitación
+    </h2>
+    <p class="empty__text">
+      Revisen el enlace que les enviamos o <a href={contactHref}>escríbannos</a>.
+    </p>
+    <form class="lookup" data-lookup novalidate>
+      <div class="field" data-field="code">
+        <label for="rsvp-code">¿Tienen su código?</label>
+        <input
+          id="rsvp-code"
+          name="code"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="6"
+          required
+          aria-describedby="rsvp-code-hint"
+        />
+        <p class="hint" id="rsvp-code-hint">
+          Son 6 caracteres.
+        </p>
+        <p class="error" hidden></p>
+      </div>
+      <button type="submit" class="btn btn--primary">
+        Buscar invitación
+      </button>
+    </form>
+  </div>
+
+  <!-- Error de red al cargar -->
+  <div class="view" data-view="error" hidden>
+    <h2 class="empty__title" tabindex="-1" data-focus-title>
+      No hemos podido cargar su invitación
+    </h2>
+    <p class="empty__text">Revisen la conexión e inténtenlo de nuevo. No han perdido nada.</p>
+    <button type="button" class="btn btn--primary" data-retry>
+      Reintentar
+    </button>
+  </div>
+
+  <!-- Formulario en cuatro pasos -->
+  <div class="view" data-view="form" hidden>
+    <p class="greeting" data-greeting></p>
+
+    <div class="progress">
+      <ol class="progress__bar" aria-hidden="true">
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+      </ol>
+      <p class="progress__label" data-progress-label>
+        Paso 1 de 4 · Asistencia
+      </p>
+    </div>
+
+    <form class="rsvp-form" data-form novalidate>
+      <p class="existing-note" data-existing-note hidden>
+        Ya tenemos su respuesta · Pueden cambiarla
+      </p>
+
+      <div class="error-summary" data-error-summary tabindex="-1" hidden>
+        <p class="error-summary__title">Faltan algunos datos para seguir</p>
+        <ul class="error-summary__list" data-error-list></ul>
+      </div>
+
+      <!-- Paso 1 · Asistencia -->
+      <section class="step" data-step="1" hidden>
+        <h2 class="step__title" tabindex="-1">
+          ¿Nos acompañan?
+        </h2>
+        <fieldset class="field field--choices" data-field="attending">
+          <legend>
+            Asistencia{' '}
+            <span class="req" aria-hidden="true">
+              *
+            </span>
+          </legend>
+          <div class="cards">
+            <label class="card">
+              <input type="radio" name="attending" value="yes" required />
+              <span class="card__box" aria-hidden="true"></span>
+              <span class="card__text">Sí, allí estaremos</span>
+            </label>
+            <label class="card">
+              <input type="radio" name="attending" value="no" />
+              <span class="card__box" aria-hidden="true"></span>
+              <span class="card__text">No podremos ir</span>
+            </label>
+          </div>
+          <p class="error" hidden></p>
+        </fieldset>
+
+        <div class="field" data-when-no hidden>
+          <label for="msg-no">
+            Mensaje para la pareja <span class="opt">(opcional)</span>
+          </label>
+          <textarea id="msg-no" name="messageNo" rows="4" maxlength="1000"></textarea>
+        </div>
+      </section>
+
+      <!-- Paso 2 · Personas -->
+      <section class="step" data-step="2" hidden>
+        <h2 class="step__title" tabindex="-1">
+          ¿Quién viene?
+        </h2>
+        <div class="persons" data-persons></div>
+        <div class="add-row">
+          <button type="button" class="btn btn--secondary" data-add hidden>
+            + Añadir acompañante
+          </button>
+          <p class="meta" data-add-note></p>
+        </div>
+      </section>
+
+      <!-- Paso 3 · Logística -->
+      <section class="step" data-step="3" hidden>
+        <h2 class="step__title" tabindex="-1">
+          Un par de detalles
+        </h2>
+        <fieldset class="field field--choices" data-field="transport">
+          <legend>
+            Transporte{' '}
+            <span class="req" aria-hidden="true">
+              *
+            </span>
+          </legend>
+          <div class="chips">
+            <label class="chip">
+              <input type="radio" name="transport" value="ida" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Ida</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="transport" value="vuelta" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Vuelta</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="transport" value="ambos" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Ambos</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="transport" value="no" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>No</span>
+            </label>
+          </div>
+          <p class="error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="lodging">
+            ¿Dónde tienen previsto alojarse? <span class="opt">(opcional)</span>
+          </label>
+          <input id="lodging" name="lodging" type="text" maxlength="200" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="song">
+            ¿Qué canción no puede faltar? <span class="opt">(opcional)</span>
+          </label>
+          <input id="song" name="song" type="text" maxlength="200" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="msg-yes">
+            ¿Algo que quieran contarnos? <span class="opt">(opcional)</span>
+          </label>
+          <textarea id="msg-yes" name="messageYes" rows="4" maxlength="1000"></textarea>
+        </div>
+      </section>
+
+      <!-- Paso 4 · Resumen -->
+      <section class="step" data-step="4" hidden>
+        <h2 class="step__title" tabindex="-1">
+          Revisen antes de enviar
+        </h2>
+        <div class="summary" data-summary></div>
+      </section>
+
+      <div class="form-alert" data-form-alert tabindex="-1" aria-live="polite" hidden></div>
+
+      <p class="draft-note" data-draft-note hidden>
+        Borrador guardado ·{' '}
+        <button type="button" class="btn-text" data-discard>
+          Descartar borrador
+        </button>
+      </p>
+
+      <div class="actions">
+        <a class="btn btn--ghost" href={home} data-home>
+          Volver a la web
+        </a>
+        <button type="button" class="btn btn--ghost" data-back hidden>
+          Volver
+        </button>
+        <button type="submit" class="btn btn--primary" data-submit>
+          Continuar
+        </button>
+      </div>
+    </form>
+
+    <!-- Plantilla de persona (principal y acompañantes) -->
+    <template data-person-tpl>
+      <fieldset class="person" data-person>
+        <legend class="person__legend">
+          <span data-person-title>Invitado principal</span>
+        </legend>
+
+        <div class="field" data-field="name">
+          <label data-label-name>
+            Nombre completo{' '}
+            <span class="req" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <input type="text" autocomplete="off" maxlength="120" required data-name />
+          <p class="error" hidden></p>
+        </div>
+
+        <fieldset class="field field--choices" data-field="menu">
+          <legend>
+            Menú{' '}
+            <span class="req" aria-hidden="true">
+              *
+            </span>
+          </legend>
+          <div class="chips">
+            <label class="chip">
+              <input type="radio" value="adulto" checked />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Adulto</span>
+            </label>
+            <label class="chip">
+              <input type="radio" value="infantil" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Infantil</span>
+            </label>
+            <label class="chip">
+              <input type="radio" value="vegetariano" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Vegetariano</span>
+            </label>
+          </div>
+          <p class="error" hidden></p>
+        </fieldset>
+
+        <div class="field">
+          <label data-label-allergies>
+            Alergias o intolerancias <span class="opt">(opcional)</span>
+          </label>
+          <input type="text" maxlength="300" autocomplete="off" data-allergies />
+          <p class="hint">Déjenlo vacío si no hay ninguna.</p>
+        </div>
+
+        <div class="person__foot">
+          <button type="button" class="btn-text" data-remove hidden>
+            Quitar
+          </button>
+        </div>
+      </fieldset>
+    </template>
+  </div>
+
+  <!-- Plazo cerrado: solo lectura -->
+  <div class="view" data-view="closed" hidden>
+    <p class="greeting" data-closed-greeting></p>
+    <h2 class="step__title" tabindex="-1" data-focus-title>
+      El plazo terminó
+    </h2>
+    <p class="empty__text">
+      El plazo terminó el {deadlineLabel}. Si necesitan cambiar algo, <a href={contactHref}>escríbannos</a>.
+    </p>
+    <div class="closed-summary" data-closed-summary hidden>
+      <h3 class="summary-heading">Su respuesta</h3>
+      <div class="summary" data-closed-body></div>
+    </div>
+    <p class="meta">
+      <a href={home}>Volver a la web</a>
+    </p>
+  </div>
+
+  <!-- Éxito -->
+  <div class="view" data-view="success" hidden>
+    <h2 class="script-xl" tabindex="-1" data-focus-title>
+      ¡Gracias!
+    </h2>
+    <p class="lead">Hemos recibido su respuesta.</p>
+    <div class="summary" data-success-summary></div>
+    <p class="meta">Pueden modificarla hasta el {deadlineLabel} con este mismo enlace.</p>
+
+    <div class="actions actions--stack">
+      <button type="button" class="btn btn--primary" data-ics>
+        Añadir al calendario
+      </button>
+      <button type="button" class="btn btn--secondary" data-edit>
+        Cambiar respuesta
+      </button>
+    </div>
+
+    <aside class="weekend" data-weekend hidden>
+      <h3 class="weekend__title">Tenemos planes para el fin de semana</h3>
+      <a class="btn btn--secondary" data-weekend-link>
+        Ver los detalles del fin de semana
+      </a>
+    </aside>
+
+    <p class="meta">
+      <a href={home}>Volver a la web</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  import '../../scripts/rsvp';
+</script>

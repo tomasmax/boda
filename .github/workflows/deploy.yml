@@ -1,0 +1,58 @@
+# Despliegue a GitHub Pages (push a main o ejecución manual).
+# Requisito en el repo: Settings → Pages → Source = "GitHub Actions".
+#
+# Variables del repo (Settings → Secrets and variables → Actions → Variables). Todas son opcionales:
+#   PUBLIC_RSVP_API_URL  URL del Apps Script del RSVP. Sin ella, /rsvp muestra "Muy pronto" (y el workflow avisa).
+#                        Es una variable PUBLIC_: se inyecta en el build, así que si la cambias hay que volver a desplegar.
+#   SITE_URL             Vacía: https://www.tomasmadariaga.com
+#   BASE_PATH            Vacía: /boda   (el subdominio final usará SITE_URL=https://boda.irlanda.tomasmadariaga.com y BASE_PATH=/)
+# Un valor vacío cae al valor por defecto de astro.config.mjs (los `||` de ese fichero).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Sin URL del RSVP la web se publica igual: /rsvp muestra "Muy pronto". Solo avisamos.
+      - name: Comprobar la URL del RSVP
+        env:
+          PUBLIC_RSVP_API_URL: ${{ vars.PUBLIC_RSVP_API_URL }}
+        run: |
+          if [ -z "$PUBLIC_RSVP_API_URL" ]; then
+            echo "::warning::Falta la variable PUBLIC_RSVP_API_URL: el RSVP mostrará 'Muy pronto' hasta que se configure."
+          fi
+
+      - name: Build and upload Pages artifact
+        uses: withastro/action@v6
+        env:
+          PUBLIC_RSVP_API_URL: ${{ vars.PUBLIC_RSVP_API_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          BASE_PATH: ${{ vars.BASE_PATH }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

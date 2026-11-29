@@ -1,0 +1,120 @@
+---
+/*
+ * Transporte (id="transporte"). Lee src/content/sections/06-transporte.md.
+ * Usa Section con título centrado (sin subtítulo). Icono de autobús, prosa y lista con hairlines.
+ * "Pendiente" es texto de meta, no una píldora.
+ */
+import { getEntry, render } from 'astro:content';
+import Section from './Section.astro';
+import { Bus } from './icons';
+
+const entry = await getEntry('sections', '06-transporte');
+if (!entry) throw new Error('Falta src/content/sections/06-transporte.md');
+const { Content } = await render(entry);
+const { route, routeTitle } = entry.data;
+---
+
+<Section id="transporte" title={entry.data.title} align="center">
+  <div class="transport__body">
+    <Bus height={64} title="Autobús" strokeWidth={1.25} class="transport__icon" />
+
+    <div class="transport__prose">
+      <Content />
+    </div>
+
+    {route.length > 0 && (
+      <section class="transport__list" aria-labelledby="transport-list-title">
+        <h3 id="transport-list-title" class="transport__list-title">
+          {routeTitle ?? 'Recorrido previsto'}
+        </h3>
+        {/* A real sequence (the bus route), so an ordered list with a connecting line */}
+        <ol class="route" role="list">
+          {route.map((stop) => (
+            <li class="route__stop">
+              <span class="route__dot" aria-hidden="true" />
+              <span class="route__name">{stop.name}</span>
+              {stop.note && <span class="route__note">{stop.note}</span>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+  </div>
+</Section>
+
+<style>
+  .transport__body {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+  }
+  .transport__body :global(.transport__icon) {
+    color: var(--c-ink);
+  }
+  .transport__prose {
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+    max-inline-size: var(--measure);
+  }
+  .transport__prose :global(p + p) {
+    margin-block-start: var(--space-4);
+  }
+  .transport__list {
+    inline-size: 100%;
+    max-inline-size: 36rem;
+    text-align: left;
+    margin-block-start: var(--space-4);
+  }
+  .transport__list-title {
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    color: var(--c-ink-3);
+    margin-block-end: var(--space-3);
+  }
+  /* Route: stops joined by a thin vertical line, dot per stop */
+  .route {
+    --dot: 0.625rem;
+    position: relative;
+    display: grid;
+    gap: var(--space-5);
+    padding-inline-start: calc(var(--dot) + var(--space-4));
+  }
+  .route__stop {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
+  }
+  /* Each stop draws the segment down to the next dot, so the line ends exactly at the last stop */
+  .route__stop:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(-1 * (var(--dot) + var(--space-4)) + var(--dot) / 2 - 0.5px);
+    inset-block-start: calc(0.45em + var(--dot));
+    inset-block-end: calc(-1 * var(--space-5) - 0.45em);
+    inline-size: 1px;
+    background: var(--c-line);
+  }
+  .route__dot {
+    position: absolute;
+    inset-inline-start: calc(-1 * (var(--dot) + var(--space-4)));
+    inset-block-start: 0.45em;
+    inline-size: var(--dot);
+    block-size: var(--dot);
+    border-radius: 50%;
+    border: 1px solid var(--c-ink);
+    background: var(--c-bg);
+  }
+  .route__stop:first-child .route__dot,
+  .route__stop:last-child .route__dot {
+    background: var(--c-ink);
+  }
+  .route__name {
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+  .route__note {
+    font-size: var(--fs-secondary);
+    color: var(--c-ink-2);
+  }
+</style>

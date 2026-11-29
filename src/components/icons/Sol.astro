@@ -1,0 +1,137 @@
+---
+/*
+ * Sol: sun for the "Tarde" weather note. Single-weight outline, no fill.
+ * Rays are a separate .rays group so they can rotate or pulse later.
+ */
+export interface Props {
+  /** Rendered height in CSS px. Default 96. */
+  height?: number;
+  /** Rendered width in CSS px. Default: height times the icon's aspect ratio. */
+  width?: number;
+  /** Stroke width in CSS px. Non-scaling, so it stays the same at any size. Default 1.5. */
+  strokeWidth?: number;
+  /** Accessible name. Setting it exposes the icon as role="img"; otherwise it is hidden from assistive tech. */
+  title?: string;
+  /** Extra classes on the root <svg> (passthrough). */
+  class?: string;
+}
+
+const ASPECT = 1.0;
+const { height = 96, width, title, class: className, strokeWidth = 1.5 } = Astro.props;
+const w = width ?? Math.round(height * ASPECT * 100) / 100;
+const labelled = typeof title === 'string' && title.length > 0;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 120 120"
+  width={w}
+  height={height}
+  class:list={['icon icon-sol', className]}
+  role={labelled ? 'img' : undefined}
+  aria-hidden={labelled ? undefined : 'true'}
+  focusable="false"
+>
+  {labelled && <title>{title}</title>}
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M82 60C82 73.15 73.15 82 60 82C46.85 82 38 73.15 38 60C38 46.85 46.85 38 60 38C73.15 38 82 46.85 82 60Z"
+  />
+  <g class="rays">
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M60 27V17"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M83.3 36.7L90.4 29.6"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M93 60H103"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M83.3 83.3L90.4 90.4"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M60 93V103"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M36.7 83.3L29.6 90.4"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M27 60H17"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M36.7 36.7L29.6 29.6"
+    />
+  </g>
+</svg>

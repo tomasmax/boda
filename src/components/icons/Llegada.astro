@@ -1,0 +1,91 @@
+---
+/*
+ * Llegada: arch with double doors (timeline 16:20).
+ * Source: references/web-ui.svg, top-level SVG elements 88-92 (Figma export, original 1440px coordinates).
+ * Paths are real strokes (1.15 / 0.95 / 0.9 user units, round caps and joins), so the
+ * draw-in animation can use pathLength="1" with stroke-dasharray.
+ * Groups: .arch (outline), .doors (door frames and handles).
+ */
+export interface Props {
+  /** Rendered height in CSS px. Default 96. */
+  height?: number;
+  /** Rendered width in CSS px. Default: height times the icon's aspect ratio. */
+  width?: number;
+  /** Accessible name. Setting it exposes the icon as role="img"; otherwise it is hidden from assistive tech. */
+  title?: string;
+  /** Extra classes on the root <svg> (passthrough). */
+  class?: string;
+}
+
+const ASPECT = 0.9019;
+const { height = 96, width, title, class: className } = Astro.props;
+const w = width ?? Math.round(height * ASPECT * 100) / 100;
+const labelled = typeof title === 'string' && title.length > 0;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="183.43 2451.43 112.15 124.35"
+  width={w}
+  height={height}
+  class:list={['icon icon-llegada', className]}
+  role={labelled ? 'img' : undefined}
+  aria-hidden={labelled ? undefined : 'true'}
+  focusable="false"
+>
+  {labelled && <title>{title}</title>}
+  <g class="arch">
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M185 2574.2H191V2503C191 2475.4 212.4 2453 239.5 2453C266.6 2453 288 2475.4 288 2503V2574.2H294M193.5 2573.4V2503C193.5 2476.8 213.6 2455.5 239.5 2455.5C265.4 2455.5 285.5 2476.8 285.5 2503V2573.4M201.5 2484.6L216.8 2492.7V2564L197.3 2572V2504C197.3 2497.1 198.9 2490.4 201.5 2484.6ZM277.5 2484.6L262.2 2492.7V2564L281.7 2572V2504C281.7 2497.1 280.1 2490.4 277.5 2484.6Z"
+    />
+  </g>
+  <g class="doors">
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="0.95"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M202.2 2493.6L210.8 2498.5V2562.5L200 2567V2505.8C200 2501.7 200.8 2497.4 202.2 2493.6Z"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="0.95"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M276.799 2493.6L268.199 2498.5V2562.5L278.999 2567V2505.8C278.999 2501.7 278.199 2497.4 276.799 2493.6Z"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="0.9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M213.699 2526.6V2533.6M216.699 2526.6V2533.6M213.699 2530.1H216.699"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="0.9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M262.301 2526.6V2533.6M265.301 2526.6V2533.6M262.301 2530.1H265.301"
+    />
+  </g>
+</svg>

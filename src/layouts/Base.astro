@@ -1,0 +1,64 @@
+---
+/*
+ * Plantilla base de todas las páginas.
+ * - noindex/nofollow en cada página: es la protección real, robots.txt es solo una cortesía.
+ * - Fuentes con la API nativa de Astro: la script se precarga porque sale en el primer pantallazo.
+ *   La serif se precarga solo en las páginas que la muestran arriba (preloadSerif, /rsvp).
+ */
+import { Font } from 'astro:assets';
+import { ClientRouter } from 'astro:transitions';
+import { withBase } from '../lib/url';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Precarga la serif solo donde se ve en el primer pantallazo (la página RSVP). */
+  preloadSerif?: boolean;
+}
+
+const {
+  title,
+  description = 'Irlanda & Tomas · 26 de junio de 2027 · Casa Miralles',
+  preloadSerif = false,
+} = Astro.props;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+// La imagen de Open Graph debe ser una URL absoluta: los buscadores y los chats no la resuelven sin dominio.
+const ogImage = new URL(withBase('og.jpg'), Astro.site);
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#49171D" />
+    <meta name="description" content={description} />
+
+    <title>{title}</title>
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Irlanda & Tomas" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:image" content={ogImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+
+    <Font cssVariable="--font-script" preload />
+    {preloadSerif ? <Font cssVariable="--font-serif" preload /> : <Font cssVariable="--font-serif" />}
+    <Font cssVariable="--font-sans" />
+
+    <ClientRouter />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

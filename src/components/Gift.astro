@@ -1,0 +1,319 @@
+---
+/*
+ * Regalos (id="regalos"). Lee src/content/sections/09-regalos.md (gift).
+ * Título centrado y dos opciones en tarjetas (en escritorio, una al lado de la otra; en móvil, apiladas):
+ *   - Cuenta bancaria: titular, IBAN agrupado de 4 en 4 y concepto, con "Copiar IBAN".
+ *     Mientras holder o iban sean TODO, muestra "Por confirmar datos" y no ofrece copiar.
+ *   - Zelle: el email, con "Copiar" (aria-label "Copiar email de Zelle").
+ * Copiar usa el portapapeles y un aviso aria-live; si no hay portapapeles, selecciona el dato (ver el script).
+ */
+import { getEntry, render } from 'astro:content';
+import Section from './Section.astro';
+import { Regalo } from './icons';
+
+const entry = await getEntry('sections', '09-regalos');
+if (!entry) throw new Error('Falta src/content/sections/09-regalos.md');
+const { Content } = await render(entry);
+
+const isPending = (v?: string) => !v || v.trimStart().startsWith('TODO');
+const gift = entry.data.gift;
+
+// Cuenta bancaria
+const bankPending = !gift || isPending(gift.iban) || isPending(gift.holder);
+// Agrupa el IBAN de 4 en 4 para leerlo y dictarlo mejor.
+const compactIban = gift ? gift.iban.replace(/\s+/g, '') : '';
+const groupedIban = compactIban.replace(/(.{4})(?=.)/g, '$1 ');
+const conceptText = !gift || isPending(gift.concept) ? 'Regalo de boda' : gift.concept;
+
+// Zelle
+const zelleEmail = gift?.zelle?.trim() ?? '';
+const zellePending = isPending(zelleEmail);
+---
+
+<Section id="regalos" title={entry.data.title} align="center">
+  <div class="gift__body">
+    <Regalo height={64} title="Regalo" strokeWidth={1.25} class="gift__icon" />
+    <div class="gift__prose">
+      <Content />
+    </div>
+
+    <div class="gift__options">
+      <article class="gift__card" aria-labelledby="gift-bank-title">
+        <h3 id="gift-bank-title" class="gift__title">
+          Cuenta bancaria
+        </h3>
+        {bankPending ? (
+          <p class="gift__pending">Por confirmar datos</p>
+        ) : (
+          <>
+            <dl class="gift__fields">
+              <div class="gift__field">
+                <dt class="gift__label">Titular</dt>
+                <dd class="gift__value">{gift!.holder}</dd>
+              </div>
+              <div class="gift__field">
+                <dt class="gift__label">IBAN</dt>
+                <dd class="gift__value gift__iban" id="gift-iban">
+                  {groupedIban}
+                </dd>
+              </div>
+              <div class="gift__field">
+                <dt class="gift__label">Concepto</dt>
+                <dd class="gift__value">{conceptText}</dd>
+              </div>
+            </dl>
+            <div class="gift__actions">
+              <button
+                type="button"
+                class="btn-secondary"
+                data-copy={compactIban}
+                data-copy-target="gift-iban"
+                data-copy-label="Copiar IBAN"
+                data-copy-done="IBAN copiado"
+                data-copy-fallback="Selecciona el IBAN y cópialo manualmente"
+              >
+                <span class="btn-secondary__label">Copiar IBAN</span>
+              </button>
+              <span class="visually-hidden" aria-live="polite" data-copy-status></span>
+            </div>
+          </>
+        )}
+      </article>
+
+      <article class="gift__card" aria-labelledby="gift-zelle-title">
+        <h3 id="gift-zelle-title" class="gift__title">
+          Zelle
+        </h3>
+        {zellePending ? (
+          <p class="gift__pending">Por confirmar datos</p>
+        ) : (
+          <>
+            <dl class="gift__fields">
+              <div class="gift__field">
+                <dt class="gift__label">Email</dt>
+                <dd class="gift__value gift__email" id="gift-zelle">
+                  {zelleEmail}
+                </dd>
+              </div>
+            </dl>
+            <div class="gift__actions">
+              <button
+                type="button"
+                class="btn-secondary"
+                aria-label="Copiar email de Zelle"
+                data-copy={zelleEmail}
+                data-copy-target="gift-zelle"
+                data-copy-label="Copiar"
+                data-copy-aria="Copiar email de Zelle"
+                data-copy-done="Email copiado"
+                data-copy-fallback="Selecciona el email y cópialo manualmente"
+              >
+                <span class="btn-secondary__label">Copiar</span>
+              </button>
+              <span class="visually-hidden" aria-live="polite" data-copy-status></span>
+            </div>
+          </>
+        )}
+      </article>
+    </div>
+  </div>
+</Section>
+
+<script>
+  // Copia un dato (IBAN o email) con la API del portapapeles; si no está disponible, selecciona el texto.
+  // Cada botón lleva sus textos en data-*. onPage: el cableado se repite tras cada navegación (ver scripts/page.ts).
+  import { onPage } from '../scripts/page';
+
+  onPage(() => {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-copy]'));
+    const cleanups: Array<() => void> = [];
+
+    for (const button of buttons) {
+      const card = button.closest<HTMLElement>('.gift__card');
+      const status = card?.querySelector<HTMLElement>('[data-copy-status]') ?? null;
+      const label = button.querySelector<HTMLElement>('.btn-secondary__label');
+      const value = button.dataset.copy ?? '';
+      const idleLabel = button.dataset.copyLabel ?? '';
+      const idleName = button.dataset.copyAria;
+      const doneLabel = button.dataset.copyDone ?? '';
+      const fallback = button.dataset.copyFallback ?? '';
+      const target = button.dataset.copyTarget ? document.getElementById(button.dataset.copyTarget) : null;
+      let timer: number | undefined;
+
+      const showIdle = () => {
+        if (label) label.textContent = idleLabel;
+        if (idleName) button.setAttribute('aria-label', idleName);
+        if (status) status.textContent = '';
+      };
+
+      const selectFallback = () => {
+        if (!target) return;
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(target);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        } catch {
+          // Sin selección disponible, el aviso de texto basta.
+        }
+      };
+
+      const onClick = async () => {
+        let copied = false;
+        try {
+          if (navigator.clipboard && value) {
+            await navigator.clipboard.writeText(value);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+
+        window.clearTimeout(timer);
+        if (copied) {
+          if (label) label.textContent = doneLabel;
+          button.removeAttribute('aria-label');
+          if (status) status.textContent = doneLabel;
+          timer = window.setTimeout(showIdle, 2000);
+        } else {
+          selectFallback();
+          if (status) status.textContent = fallback;
+        }
+      };
+
+      button.addEventListener('click', onClick);
+      cleanups.push(() => {
+        button.removeEventListener('click', onClick);
+        window.clearTimeout(timer);
+      });
+    }
+
+    return () => cleanups.forEach((fn) => fn());
+  });
+</script>
+
+<style>
+  .gift__body {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+  }
+  .gift__body :global(.gift__icon) {
+    color: var(--c-ink);
+  }
+  .gift__prose {
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+    max-inline-size: var(--measure);
+  }
+  .gift__prose :global(p) {
+    text-wrap: balance;
+  }
+  .gift__prose :global(p + p) {
+    margin-block-start: var(--space-4);
+  }
+  .gift__options {
+    display: grid;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: 56rem;
+  }
+  @media (min-width: 48rem) {
+    .gift__options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+      gap: var(--space-5);
+    }
+  }
+  .gift__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    background: var(--c-surface-1);
+    border: var(--rule-w) solid rgb(249 246 238 / 0.2);
+    border-radius: 4px;
+    box-shadow: var(--inset-surface);
+    text-align: left;
+  }
+  @media (max-width: 47.98rem) {
+    .gift__card {
+      padding: var(--space-5);
+    }
+  }
+  .gift__title {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-script);
+    line-height: 1.15;
+  }
+  .gift__pending {
+    margin: auto 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-time);
+    line-height: var(--lh-time);
+    color: var(--c-ink-3);
+  }
+  .gift__fields {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .gift__label {
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    color: var(--c-ink-3);
+    margin-block-end: var(--space-1);
+  }
+  .gift__value {
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    line-height: 1.35;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .gift__iban {
+    font-variant-numeric: tabular-nums;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    /* Los grupos van separados por espacios: el IBAN solo parte entre grupos. */
+  }
+  @media (min-width: 48rem) {
+    .gift__iban {
+      font-size: 20px;
+    }
+  }
+  .gift__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: auto;
+    padding-block-start: var(--space-2);
+  }
+  .btn-secondary {
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding-inline: var(--space-5);
+    border: var(--rule-w) solid var(--c-line-strong);
+    border-radius: 4px;
+    color: var(--c-ink);
+    font-weight: 500;
+    font-size: var(--fs-body);
+    transition: opacity var(--motion-150) var(--ease-out);
+  }
+  .btn-secondary:hover {
+    border-color: var(--c-ink);
+  }
+  .btn-secondary:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 3px;
+  }
+  @media (min-width: 48rem) {
+    .btn-secondary {
+      inline-size: auto;
+    }
+  }
+</style>

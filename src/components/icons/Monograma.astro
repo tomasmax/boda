@@ -1,0 +1,125 @@
+---
+/*
+ * Monograma: "I & T" inside a double arch. Drawn as strokes, not text, so it does not depend on a font.
+ */
+export interface Props {
+  /** Rendered height in CSS px. Default 96. */
+  height?: number;
+  /** Rendered width in CSS px. Default: height times the icon's aspect ratio. */
+  width?: number;
+  /** Stroke width in CSS px. Non-scaling, so it stays the same at any size. Default 1.5. */
+  strokeWidth?: number;
+  /** Accessible name. Setting it exposes the icon as role="img"; otherwise it is hidden from assistive tech. */
+  title?: string;
+  /** Extra classes on the root <svg> (passthrough). */
+  class?: string;
+}
+
+const ASPECT = 1.0;
+const { height = 96, width, title, class: className, strokeWidth = 1.5 } = Astro.props;
+const w = width ?? Math.round(height * ASPECT * 100) / 100;
+const labelled = typeof title === 'string' && title.length > 0;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 120 120"
+  width={w}
+  height={height}
+  class:list={['icon icon-monograma', className]}
+  role={labelled ? 'img' : undefined}
+  aria-hidden={labelled ? undefined : 'true'}
+  focusable="false"
+>
+  {labelled && <title>{title}</title>}
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M26 104V60A34 34 0 0 1 94 60V104Z"
+  />
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M31 104V62A29 29 0 0 1 89 62V104"
+  />
+  <g class="letters">
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M35 54H46"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M35 88H46"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M40.5 54V88"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M74 54H86"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M80 54V88"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M66 95 C60 96 52 92 51 85 C50 78 58 76 60 73 C56 71 54 68 55 65 C56 62 60 61 62 63 C65 65 65 69 63 72 C61 76 56 79 55 84 C54 90 58 92 62 90 C64 89 66 87 67 84"
+    />
+  </g>
+</svg>

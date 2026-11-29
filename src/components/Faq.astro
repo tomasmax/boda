@@ -1,0 +1,121 @@
+---
+/*
+ * Preguntas frecuentes (id="faq"). Lee src/content/sections/08-faq.md.
+ * Usa Section: título a la izquierda y la lista en el mismo borde izquierdo; todos los filetes ocupan
+ * el ancho de la lista.
+ * Acordeón nativo <details name="faq">: una sola abierta, sin JS. Sin animar altura:
+ * solo opacidad y desplazamiento del contenido. El signo +/− gira con transform.
+ */
+import { getEntry } from 'astro:content';
+import Section from './Section.astro';
+import { renderMarkdownInline } from '../lib/inline-markdown';
+
+const entry = await getEntry('sections', '08-faq');
+if (!entry) throw new Error('Falta src/content/sections/08-faq.md');
+const { title, faq } = entry.data;
+---
+
+<Section id="faq" title={title} align="left">
+  <ul class="faq__list" role="list">
+    {faq.map((item) => (
+      <li class="faq__item">
+        <details name="faq">
+          <summary class="faq__q">
+            <span>{item.question}</span>
+            <span class="faq__icon" aria-hidden="true" />
+          </summary>
+          <div class="faq__a" set:html={renderMarkdownInline(item.answer)} />
+        </details>
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .faq__list {
+    border-block-start: var(--rule-w) solid var(--c-line);
+  }
+  /* El global limita los li a 65ch; aquí el filete debe ocupar el ancho completo de la lista */
+  .faq__item {
+    max-inline-size: none;
+    border-block-end: var(--rule-w) solid var(--c-line);
+  }
+  .faq__item details {
+    margin: 0;
+  }
+  .faq__q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-block-size: 56px;
+    padding-block: var(--space-4);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--fs-lead);
+    line-height: 1.35;
+    cursor: pointer;
+    list-style: none;
+  }
+  .faq__q::-webkit-details-marker {
+    display: none;
+  }
+  .faq__icon {
+    position: relative;
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  .faq__icon::before,
+  .faq__icon::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 50%;
+    inline-size: 20px;
+    block-size: 1px;
+    background: var(--c-ink);
+    transform-origin: center;
+    transition: transform var(--motion-200) var(--ease-out);
+  }
+  .faq__icon::after {
+    transform: rotate(90deg);
+  }
+  details[open] > .faq__q .faq__icon::after {
+    transform: rotate(0deg);
+  }
+  .faq__a {
+    padding-block-end: var(--space-5);
+    max-inline-size: var(--measure);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--c-ink-2);
+    animation: faq-in var(--motion-200) var(--ease-out) both;
+  }
+  .faq__a :global(strong) {
+    font-weight: 500;
+    color: var(--c-ink);
+  }
+  @keyframes faq-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .faq__q:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .faq__a,
+    .faq__icon::before,
+    .faq__icon::after {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>

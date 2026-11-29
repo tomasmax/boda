@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mood board · Irlanda &amp; Tomas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@1,400&family=Instrument+Sans:wght@400;500&display=swap">
+<style>
+:root {
+  --c-canvas: #49171D;
+  --c-surface-1: #5A2129;
+  --c-ink: #F9F6EE;
+  --c-ink-2: rgb(249 246 238 / 0.8);
+  --c-ink-3: rgb(249 246 238 / 0.72);
+  --c-line: rgb(249 246 238 / 0.16);
+  --c-line-strong: rgb(249 246 238 / 0.55);
+  --c-accent: #C9A66B;
+  --c-accent-ink: #7A5A24;
+  --c-error: #F4B8A6;
+  --font-script: "Pinyon Script", "Brush Script MT", "Segoe Script", cursive;
+  --font-serif: "Cormorant Garamond", "EB Garamond", Garamond, "Times New Roman", serif;
+  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --fs-display: clamp(3.5rem, 2.444rem + 4.507vw, 6.5rem);
+  --fs-countdown: clamp(4rem, 2.944rem + 4.507vw, 7rem);
+  --fs-statement: clamp(2.25rem, 1.634rem + 2.629vw, 4rem);
+  --fs-time: clamp(1.75rem, 1.486rem + 1.127vw, 2.5rem);
+  --fs-script: clamp(1.5rem, 1.236rem + 1.127vw, 2.25rem);
+  --fs-section: clamp(1.25rem, 0.986rem + 1.127vw, 2rem);
+  --fs-lead: clamp(1.125rem, 1.037rem + 0.376vw, 1.375rem);
+  --gutter: clamp(1rem, 0.75rem + 2vw, 2.5rem);
+  --section-y: clamp(4rem, 2.5rem + 6vw, 8rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font: 400 1rem/1.6 var(--font-sans);
+  text-wrap: pretty;
+  overflow-x: hidden;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: 0.035;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+img { display: block; max-width: 100%; height: auto; }
+button, input, textarea { font: inherit; color: inherit; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 var(--gutter); }
+.block { padding: var(--section-y) 0; border-top: 1px solid var(--c-line); }
+.meta { font: 500 0.75rem/1.4 var(--font-sans); color: var(--c-ink-3); margin: 0; }
+.kicker { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 40px; }
+.section-title { font: 500 var(--fs-section)/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: 0.14em; margin: 0 0 24px; }
+.statement { font: italic 400 var(--fs-statement)/1.15 var(--font-serif); margin: 0; text-wrap: balance; }
+.script { font-family: var(--font-script); font-weight: 400; margin: 0; line-height: 1.15; }
+.script-label { font-family: var(--font-script); font-size: var(--fs-script); line-height: 1.15; margin: 0; }
+.lead { font: 400 var(--fs-lead)/1.5 var(--font-sans); margin: 0; color: var(--c-ink); }
+.secondary { font-size: 0.875rem; line-height: 1.5; color: var(--c-ink-2); margin: 0; }
+.tabular { font-variant-numeric: lining-nums tabular-nums; }
+.card { background: var(--c-surface-1); border: 1px solid var(--c-line); padding: 24px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; font: 500 1rem/1 var(--font-sans); border: 1px solid transparent; background: none; cursor: pointer; }
+.btn-primary { background: var(--c-accent); color: var(--c-canvas); }
+.btn-secondary { border-color: var(--c-line-strong); }
+.btn-ghost { padding: 0 4px; min-height: 44px; text-decoration: underline; text-decoration-color: var(--c-accent); text-underline-offset: 4px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+
+/* 01 tipografía */
+.spec { display: grid; gap: 16px; padding: 24px 0; border-top: 1px solid var(--c-line); }
+.spec:first-of-type { border-top: 0; padding-top: 0; }
+.spec-role { display: grid; gap: 4px; }
+.spec-role .meta { color: var(--c-accent); }
+.spec .fmt { font-size: 0.875rem; color: var(--c-ink-2); }
+
+/* 02 color */
+.tokens { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.token { display: grid; gap: 8px; }
+.token i { display: block; height: 88px; border: 1px solid var(--c-line); }
+.balance { display: flex; height: 16px; margin: 24px 0 8px; border: 1px solid var(--c-line); }
+.balance span:nth-child(1) { flex: 60; background: var(--c-canvas); }
+.balance span:nth-child(2) { flex: 30; background: var(--c-surface-1); }
+.balance span:nth-child(3) { flex: 10; background: var(--c-accent); }
+.dress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 12px; margin-top: 40px; }
+.chip { display: grid; gap: 8px; }
+.chip i { display: block; aspect-ratio: 4 / 5; border: 1px solid var(--c-line); }
+
+/* 03 hero */
+.hero { text-align: center; padding: 16px 0 8px; }
+.names { font-family: var(--font-script); font-size: var(--fs-display); line-height: 1.1; margin: 0; }
+.strip { position: relative; width: min(360px, 68vw); margin: 32px auto 40px; transform: rotate(-4deg); animation: settle 300ms var(--ease-out) both; }
+.strip .photo { box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.45); }
+.strip .tape { position: absolute; left: 50%; top: 0; width: 62%; transform: translate(-50%, -50%); animation: stick 200ms var(--ease-out) 150ms both; }
+.date { font: 400 1.125rem/1.4 var(--font-sans); letter-spacing: 0.08em; margin: 0; font-variant-numeric: lining-nums tabular-nums; }
+.place { margin-top: 8px; }
+@keyframes settle { from { opacity: 0; transform: translateY(16px) rotate(-8deg); } to { opacity: 1; transform: rotate(-4deg); } }
+@keyframes stick { from { opacity: 0; transform: translate(-50%, -50%) scale(1.04); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+/* 04 countdown */
+.countdown { text-align: center; }
+.cd { display: grid; grid-template-columns: repeat(3, 1fr); margin: 24px auto 0; max-width: 720px; }
+.cd > div { padding: 0 8px; }
+.cd > div + div { border-left: 1px solid var(--c-line); }
+.num { display: block; font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: var(--fs-countdown); line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+.cd .meta { margin-top: 8px; }
+
+/* 05 timeline */
+.timeline { --node: 64px; list-style: none; margin: 56px 0 0; padding: 0; position: relative; display: grid; gap: 32px; }
+.timeline::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--node) / 2); width: 1px; background: var(--c-line-strong); }
+.step { position: relative; display: grid; grid-template-columns: var(--node) 1fr; column-gap: 24px; align-items: start; }
+.node { width: var(--node); height: var(--node); border: 1px solid var(--c-ink); border-radius: 50%; background: var(--c-canvas); display: grid; place-items: center; position: relative; z-index: 1; }
+.node::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c-ink-2); }
+.step .time { font: italic 400 var(--fs-time)/1.2 var(--font-serif); margin: 0; font-variant-numeric: lining-nums; }
+.step .script-label { margin-top: 0; }
+.step .desc { margin: 4px 0 0; }
+.timeline-note { margin-top: 32px; }
+
+/* 06 faq */
+.faq { border-top: 1px solid var(--c-line); }
+.faq details { border-bottom: 1px solid var(--c-line); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 12px 0; font: 500 1.125rem/1.4 var(--font-sans); }
+.faq summary::-webkit-details-marker { display: none; }
+.pm { position: relative; width: 16px; height: 16px; flex: none; }
+.pm::before, .pm::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--c-ink); }
+.pm::after { transform: rotate(90deg); transition: transform 200ms var(--ease-out); }
+.faq details[open] .pm::after { transform: rotate(0deg); }
+.faq .answer { padding: 0 0 20px; margin: 0; max-width: 65ch; color: var(--c-ink-2); }
+.faq details[open] .answer { animation: fade 200ms var(--ease-out) both; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* 07 iban */
+.iban { max-width: 560px; display: grid; gap: 16px; }
+.iban .val { font: 500 1.125rem/1.4 var(--font-sans); margin: 0; }
+.iban .pending { color: var(--c-ink-3); font-weight: 400; }
+.iban .pair { display: grid; gap: 4px; }
+
+/* 08 rsvp */
+.rsvp { max-width: 640px; margin: 0 auto; }
+.progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.progress span { height: 2px; background: var(--c-line-strong); }
+.progress span.on { background: var(--c-accent); }
+.rsvp .statement { margin: 24px 0 24px; font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+.person { display: grid; gap: 20px; }
+.field { display: grid; gap: 8px; }
+.field > span { font-size: 0.875rem; color: var(--c-ink-2); }
+.field em { font-style: normal; color: var(--c-ink-3); }
+.field input, .field textarea { background: transparent; border: 0; border-bottom: 1px solid var(--c-line-strong); padding: 12px 0; width: 100%; font-size: 1rem; border-radius: 0; }
+.field textarea { border: 1px solid var(--c-line-strong); padding: 12px; min-height: 72px; resize: vertical; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+legend { font-size: 0.875rem; color: var(--c-ink-2); padding: 0; margin-bottom: 8px; }
+.opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; border: 1px solid var(--c-line-strong); cursor: pointer; text-align: center; font-size: 0.9375rem; }
+.opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.opt:has(input:checked) { border-color: var(--c-accent); background: var(--c-canvas); box-shadow: inset 0 -2px 0 var(--c-accent); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.rsvp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; }
+.rsvp-foot .actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+
+/* responsive */
+@media (min-width: 900px) {
+  .split { display: grid; grid-template-columns: 200px 1fr; gap: 48px; align-items: start; }
+  .tokens { grid-template-columns: repeat(3, 1fr); }
+  .dress { grid-template-columns: repeat(6, 1fr); }
+  .timeline { --node: 96px; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 64px; }
+  .timeline::before { top: calc(var(--node) / 2); bottom: auto; left: 12%; right: 12%; width: auto; height: 1px; }
+  .step { grid-template-columns: 1fr; justify-items: center; text-align: center; row-gap: 16px; }
+  .step .desc { max-width: 24ch; }
+  .opts { grid-template-columns: repeat(3, 1fr); }
+  .faq summary { font-size: 1.25rem; }
+}
+@media (max-width: 899px) {
+  .spec { grid-template-columns: 1fr; }
+  .cd > div { padding: 0 6px; }
+  .num { font-size: clamp(3.5rem, 12vw, 4.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="block" style="border-top:0;padding-top:40px">
+  <p class="statement">Una revista de bodas sobre papel burdeos.</p>
+  <p class="lead" style="margin-top:24px;max-width:46ch">La foto manda, la tipografía habla en tres voces y el color se reparte con disciplina. Esta página enseña el criterio, no la web final.</p>
+</header>
+
+<section class="block" aria-labelledby="t-fonts">
+  <div class="spec">
+    <div class="spec-role"><p class="meta">Script · nombres, horario, Catalunya</p><p class="fmt">Pinyon Script 400 · 24–144 px</p></div>
+    <p class="script" style="font-size:var(--fs-display)">Irlanda &amp; Tomas</p>
+  </div>
+  <div class="spec">
+    <div class="spec-role"><p class="meta">Serif itálica · cifras y horas</p><p class="fmt">Cormorant Garamond Italic 400 · ≥ 28 px</p></div>
+    <p class="statement">Nos casamos. <span style="font-variant-numeric:lining-nums">26 · 06 · 2027</span></p>
+  </div>
+  <div class="spec">
+    <div class="spec-role"><p class="meta">Sans · texto, nav, títulos</p><p class="fmt">Instrument Sans 400 / 500 · 12–32 px</p></div>
+    <div>
+      <h2 class="section-title" id="t-fonts">Lugar &amp; fecha</h2>
+      <p class="lead">Toda la celebración tendrá lugar en Casa Miralles, a 1 h 20 min de Barcelona.</p>
+      <p style="margin:16px 0 0">La idea es disfrutar el día sin prisas, así que les recomendamos llegar con algo de tiempo antes de la ceremonia. <span class="meta" style="margin-left:8px">Meta · 12 px</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="t-color">
+  <div class="tokens">
+    <div class="token"><i style="background:#49171D"></i><p class="secondary">Canvas · #49171D · 60 %</p></div>
+    <div class="token"><i style="background:#5A2129"></i><p class="secondary">Superficie L1 · #5A2129 · 30 %</p></div>
+    <div class="token"><i style="background:#C9A66B"></i><p class="secondary">Acento oro · #C9A66B · 10 %</p></div>
+    <div class="token"><i style="background:#F9F6EE"></i><p class="secondary">Tinta · #F9F6EE</p></div>
+    <div class="token"><i style="background:#7A5A24"></i><p class="secondary">Acento texto sobre marfil · #7A5A24</p></div>
+    <div class="token"><i style="background:#F4B8A6"></i><p class="secondary">Error · #F4B8A6 · 8,6:1</p></div>
+  </div>
+  <div class="balance" aria-hidden="true"><span></span><span></span><span></span></div>
+  <h2 class="section-title" id="t-color" style="margin-top:56px">Dress code · muestras</h2>
+  <p class="lead" style="max-width:40ch">Algunos colores que nos gustan para la ocasión.</p>
+  <div class="dress" role="list">
+    <div class="chip" role="listitem"><i style="background:#9DB08A"></i><p class="secondary">Salvia</p></div>
+    <div class="chip" role="listitem"><i style="background:#F2B38C"></i><p class="secondary">Melocotón</p></div>
+    <div class="chip" role="listitem"><i style="background:#E3B23C"></i><p class="secondary">Mostaza</p></div>
+    <div class="chip" role="listitem"><i style="background:#8DB7D8"></i><p class="secondary">Cielo</p></div>
+    <div class="chip" role="listitem"><i style="background:#E0705C"></i><p class="secondary">Coral</p></div>
+    <div class="chip" role="listitem"><i style="background:#B9A3D9"></i><p class="secondary">Lila</p></div>
+  </div>
+</section>
+
+<section class="block hero" aria-label="Hero">
+  <p class="names">Irlanda &amp; Tomas</p>
+  <div class="strip">
+    <img class="photo" src="../references/assets/hero-fotomaton.png" alt="Tira de fotomatón de los novios" width="1170" height="1345">
+    <img class="tape" src="../references/assets/hero-cinta.png" alt="" width="2172" height="724">
+  </div>
+  <p class="date">26 · 06 · 2027</p>
+  <p class="secondary place">Casa Miralles</p>
+  <p class="script-label" style="margin-top:4px">Catalunya</p>
+</section>
+
+<section class="block countdown" aria-labelledby="t-cd">
+  <p class="script-label" id="t-cd">Nos vemos en…</p>
+  <div class="cd" role="group" aria-label="Cuenta atrás">
+    <div><span class="num" data-u="d">209</span><p class="meta">días</p></div>
+    <div><span class="num" data-u="h">00</span><p class="meta">horas</p></div>
+    <div><span class="num" data-u="m">00</span><p class="meta">minutos</p></div>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="t-time">
+  <h2 class="section-title" id="t-time" style="text-align:center">La boda</h2>
+  <ol class="timeline">
+    <li class="step"><span class="node" aria-hidden="true"></span><div><p class="time">16:20</p><p class="script-label">Llegada</p><p class="secondary desc">Recepción de invitados.</p></div></li>
+    <li class="step"><span class="node" aria-hidden="true"></span><div><p class="time">17:00</p><p class="script-label">Ceremonia</p><p class="secondary desc">Nos casamos.</p></div></li>
+    <li class="step"><span class="node" aria-hidden="true"></span><div><p class="time">18:00</p><p class="script-label">Banquete</p><p class="secondary desc">Comida, bebida, sobremesa y tiempo para encontrarnos con todo el mundo.</p></div></li>
+    <li class="step"><span class="node" aria-hidden="true"></span><div><p class="time">18:00</p><p class="script-label">Fiesta</p><p class="secondary desc">Y a partir de aquí, veremos hasta dónde llegamos.</p></div></li>
+  </ol>
+  <p class="secondary timeline-note" style="text-align:center">Los horarios definitivos se actualizarán más cerca de la fecha.</p>
+</section>
+
+<section class="block" aria-labelledby="t-faq">
+  <h2 class="section-title" id="t-faq" style="text-align:right">Preguntas frecuentes</h2>
+  <div class="faq">
+    <details open>
+      <summary>¿Podemos ir en coche?<span class="pm" aria-hidden="true"></span></summary>
+      <p class="answer">Sí. Habrá espacio para estacionar en Casa Miralles.</p>
+    </details>
+    <details>
+      <summary>¿Hasta qué hora será la fiesta?<span class="pm" aria-hidden="true"></span></summary>
+      <p class="answer">Hasta que Casa Miralles nos eche. Bueno… casi.</p>
+    </details>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="t-gift">
+  <h2 class="section-title" id="t-gift" style="text-align:center">Regalos</h2>
+  <p class="lead" style="text-align:center;max-width:44ch;margin:0 auto 32px">Compartir este día con ustedes es, de verdad, el mejor regalo.</p>
+  <article class="card iban" style="margin:0 auto">
+    <div class="pair"><p class="meta">Titular</p><p class="val">Irlanda &amp; Tomas</p></div>
+    <div class="pair"><p class="meta">IBAN</p><p class="val tabular pending">Próximamente</p></div>
+    <div class="pair"><p class="meta">Concepto</p><p class="val">Regalo de boda</p></div>
+    <div><button class="btn btn-secondary" type="button" disabled>Copiar IBAN</button></div>
+  </article>
+</section>
+
+<section class="block" aria-labelledby="t-rsvp">
+  <div class="rsvp">
+    <div class="progress" aria-hidden="true"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+    <p class="meta">Paso 2 de 4 · Personas</p>
+    <p class="statement" id="t-rsvp">¿Quién viene?</p>
+    <div class="card person">
+      <p class="meta">Persona 1 · Principal</p>
+      <label class="field"><span>Nombre completo</span><input type="text" value="Ana López Ruiz" autocomplete="name"></label>
+      <fieldset>
+        <legend>Menú</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="menu" checked><span>Adulto</span></label>
+          <label class="opt"><input type="radio" name="menu"><span>Infantil</span></label>
+          <label class="opt"><input type="radio" name="menu"><span>Vegetariano</span></label>
+        </div>
+      </fieldset>
+      <label class="field"><span>Alergias o intolerancias <em>(opcional)</em></span><textarea placeholder="Por ejemplo, frutos secos"></textarea></label>
+    </div>
+    <div class="rsvp-foot">
+      <p class="meta">Puedes añadir hasta 2 acompañantes más · Borrador guardado</p>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button">+ Añadir acompañante</button>
+        <button class="btn btn-primary" type="button">Continuar</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="block" style="text-align:center">
+  <p class="script" style="font-size:var(--fs-script)">I &amp; T</p>
+  <p class="meta" style="margin-top:8px">26 · 06 · 2027 · Casa Miralles · Catalunya</p>
+</footer>
+
+</main>
+<script>
+(function () {
+  var target = new Date(2027, 5, 26, 17, 0, 0); // ceremonia a las 17:00 (en producción, zona Europe/Madrid)
+  var out = { d: document.querySelector('[data-u="d"]'), h: document.querySelector('[data-u="h"]'), m: document.querySelector('[data-u="m"]') };
+  function tick() {
+    var diff = Math.max(0, target - new Date());
+    out.d.textContent = Math.floor(diff / 864e5);
+    out.h.textContent = String(Math.floor(diff % 864e5 / 36e5)).padStart(2, '0');
+    out.m.textContent = String(Math.floor(diff % 36e5 / 6e4)).padStart(2, '0');
+  }
+  tick();
+  setInterval(tick, 60000);
+})();
+</script>
+</body>
+</html>

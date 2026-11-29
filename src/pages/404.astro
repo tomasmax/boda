@@ -1,0 +1,75 @@
+---
+/*
+ * 404. Burgundy, centrado, sin ilustración. Monograma en texto (script), no el icono.
+ */
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base title="Página no encontrada">
+  <main class="nf">
+    <div class="nf__inner">
+      <p class="nf__mono" aria-hidden="true">
+        I &amp; T
+      </p>
+      <h1 class="nf__title">Vaya…</h1>
+      <p class="nf__text">Esta página no existe.</p>
+      <a class="btn-primary" href={withBase('')}>
+        Volver al inicio
+      </a>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    min-block-size: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding-inline: var(--gutter);
+    padding-block: var(--space-9);
+    text-align: center;
+  }
+  .nf__inner {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+  }
+  .nf__mono {
+    font-family: var(--font-script);
+    font-size: 40px;
+    line-height: 1.1;
+    color: var(--c-ink-2);
+  }
+  .nf__title {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-display);
+    line-height: var(--lh-display);
+  }
+  .nf__text {
+    font-size: var(--fs-lead);
+    color: var(--c-ink-2);
+  }
+  .nf__inner .btn-primary {
+    margin-block-start: var(--space-5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 48px;
+    padding-inline: var(--space-6);
+    background: var(--c-ink);
+    color: var(--c-canvas);
+    border-radius: 4px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .nf__inner .btn-primary:hover {
+    opacity: 0.88;
+  }
+  .nf__inner .btn-primary:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 3px;
+  }
+</style>

@@ -1,0 +1,175 @@
+---
+/*
+ * Dress code y clima (id="dress-code"). Lee src/content/sections/04-dress-code.md.
+ * Usa Section (mismo contenedor y título que el resto). Bajo el titular, dos columnas en escritorio:
+ * a la izquierda el texto, el calzado y el clima (flujo normal); a la derecha la ilustración, arriba y centrada.
+ * En móvil: ilustración centrada encima, y después el texto.
+ */
+import { getEntry, render } from 'astro:content';
+import Section from './Section.astro';
+import { Sol, Luna } from './icons';
+import DressCodeIcon from './icons/DressCodeIcon.astro';
+
+const entry = await getEntry('sections', '04-dress-code');
+if (!entry) throw new Error('Falta src/content/sections/04-dress-code.md');
+const { Content } = await render(entry);
+const { headline, footwear, weather } = entry.data;
+---
+
+<Section id="dress-code" title={entry.data.title} align="left" headline={headline} headlineStyle="statement">
+  <div class="dress__body">
+    <figure class="dress__figure">
+      <DressCodeIcon height={280} />
+    </figure>
+
+    <div class="dress__text">
+      <div class="dress__prose">
+        <Content />
+      </div>
+
+      {footwear && (
+        <p class="dress__note">
+          <span class="dress__label">Calzado</span>
+          {footwear}
+        </p>
+      )}
+
+      {weather && (
+        <div class="weather">
+          <h3 class="dress__label weather__title">El clima</h3>
+          <ul class="weather__cards" role="list">
+            <li class="weather__card">
+              <Sol height={48} title="Sol" strokeWidth={1.25} />
+              <p class="weather__when">Tarde, hacia las 17:00</p>
+              <p class="weather__temp">{weather.afternoon}</p>
+            </li>
+            <li class="weather__card">
+              <Luna height={48} title="Luna" strokeWidth={1.25} />
+              <p class="weather__when">Madrugada</p>
+              <p class="weather__temp">{weather.night}</p>
+            </li>
+          </ul>
+          <p class="dress__note">{weather.text}</p>
+        </div>
+      )}
+    </div>
+  </div>
+</Section>
+
+<style>
+  /* Móvil: ilustración centrada encima del texto (180 px de alto). El SVG va dentro de la figura:
+     el estilo con ámbito de Astro no llega a la raíz de un componente hijo, así que se apunta desde aquí. */
+  .dress__body {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .dress__figure {
+    margin: 0;
+    justify-self: center;
+  }
+  .dress__figure :global(svg) {
+    block-size: 180px;
+    inline-size: auto;
+    color: var(--c-ink);
+  }
+  .dress__text {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .dress__prose {
+    max-inline-size: 42rem;
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+  }
+  .dress__prose :global(p + p) {
+    margin-block-start: var(--space-4);
+  }
+  .dress__note {
+    max-inline-size: 42rem;
+    font-size: var(--fs-secondary);
+    line-height: var(--lh-body);
+    color: var(--c-ink-2);
+  }
+  .dress__label {
+    display: block;
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--c-ink-3);
+    margin-block-end: var(--space-2);
+  }
+  /* Escritorio: texto a la izquierda; ilustración a la derecha, arriba (alineada con el texto) y centrada en su columna */
+  @media (min-width: 48rem) {
+    .dress__body {
+      grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+      align-items: start;
+      column-gap: var(--space-7);
+    }
+    .dress__text {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .dress__figure {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: center;
+      align-self: start;
+    }
+    .dress__figure :global(svg) {
+      block-size: 280px;
+    }
+  }
+  .weather {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 42rem;
+    padding-block-start: var(--space-6);
+    border-block-start: var(--rule-w) solid var(--c-line);
+  }
+  .weather__title {
+    margin: 0;
+  }
+  .weather__cards {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48rem) {
+    .weather__cards {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .weather__card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-5);
+    background: var(--c-surface-1);
+    border: var(--rule-w) solid var(--c-line);
+    border-radius: 4px;
+    box-shadow: var(--inset-surface);
+  }
+  .weather__card :global(svg) {
+    grid-row: span 2;
+    color: var(--c-ink);
+  }
+  .weather__when {
+    font-size: var(--fs-secondary);
+    color: var(--c-ink-2);
+    align-self: end;
+  }
+  .weather__temp {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-time);
+    line-height: var(--lh-time);
+    align-self: start;
+  }
+  @media (max-width: 47.98rem) {
+    .weather__card {
+      padding: var(--space-4);
+    }
+  }
+</style>

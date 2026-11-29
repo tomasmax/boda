@@ -1,0 +1,676 @@
+// Controlador del flujo RSVP (/rsvp?c=CODIGO). Vanilla TS.
+// Se monta en astro:page-load y lee location.search dentro de init (tech-notes §4).
+import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
+import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
+import { withBase } from '../lib/url';
+
+interface PersonDraft {
+  fullName: string;
+  menu: string;
+  allergies: string;
+}
+interface Draft {
+  attending: string;
+  people: PersonDraft[];
+  transport: string;
+  lodging: string;
+  song: string;
+  messageYes: string;
+  messageNo: string;
+  step: number;
+}
+
+const STEPS = ['Asistencia', 'Personas', 'Logística', 'Resumen'];
+const MENU: Record<string, string> = { adulto: 'Adulto', infantil: 'Infantil', vegetariano: 'Vegetariano' };
+const TRANSPORT: Record<string, string> = { ida: 'Ida', vuelta: 'Vuelta', ambos: 'Ambos', no: 'No' };
+/** Página privada del fin de semana. Solo se enlaza tras un envío con weekend:true (ver send). */
+const WEEKEND_HREF = withBase('fds-jmv3bkvv/');
+const ERR_COPY: Record<string, string> = {
+  not_found: 'No encontramos su invitación. Revisen el enlace que les enviamos.',
+  invalid: 'Algún dato no encaja. Revisen los campos marcados.',
+  rate_limited: 'Vuelvan a intentarlo en un momento.',
+  busy: 'Vuelvan a intentarlo en un momento.',
+  server: 'Algo ha fallado de nuestro lado. Vuelvan a intentarlo en un momento.',
+  network: 'No hemos podido enviarlo. Sus respuestas siguen guardadas: inténtenlo de nuevo.',
+  timeout: 'No hemos podido enviarlo. Sus respuestas siguen guardadas: inténtenlo de nuevo.',
+};
+
+let teardown: (() => void) | null = null;
+
+document.addEventListener('astro:page-load', () => {
+  const root = document.querySelector<HTMLElement>('[data-rsvp]');
+  if (!root) return;
+  teardown?.();
+  teardown = mount(root);
+});
+document.addEventListener('astro:before-swap', () => {
+  teardown?.();
+  teardown = null;
+});
+
+const emptyDraft = (primary: string): Draft => ({
+  attending: '',
+  people: [{ fullName: primary, menu: 'adulto', allergies: '' }],
+  transport: '',
+  lodging: '',
+  song: '',
+  messageYes: '',
+  messageNo: '',
+  step: 1,
+});
+
+function draftFrom(r: ResponseBody): Draft {
+  return {
+    ...emptyDraft(''),
+    attending: r.attending ? 'yes' : 'no',
+    people: r.attending ? r.people.map((p) => ({ fullName: p.fullName, menu: p.menu, allergies: p.allergies })) : [],
+    transport: r.attending ? (r.transport ?? '') : '',
+    lodging: r.lodging ?? '',
+    song: r.song ?? '',
+    messageYes: r.attending ? (r.message ?? '') : '',
+    messageNo: r.attending ? '' : (r.message ?? ''),
+    step: 4,
+  };
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function mount(root: HTMLElement): () => void {
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = root) => r.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = root) =>
+    Array.from(r.querySelectorAll<T>(s));
+  const form = $<HTMLFormElement>('[data-form]');
+  const lookupForm = $<HTMLFormElement>('[data-lookup]');
+  const lookupInput = $<HTMLInputElement>('#rsvp-code');
+  const personsEl = $('[data-persons]');
+  const tpl = $<HTMLTemplateElement>('[data-person-tpl]');
+  const addBtn = $<HTMLButtonElement>('[data-add]');
+  const addNote = $('[data-add-note]');
+  const submitBtn = $<HTMLButtonElement>('[data-submit]');
+  const backBtn = $<HTMLButtonElement>('[data-back]');
+  const homeLink = $('[data-home]');
+  const bars = $$('.progress__bar li');
+  const label = $('[data-progress-label]');
+  const greeting = $('[data-greeting]');
+  const existingNote = $('[data-existing-note]');
+  const errSummary = $('[data-error-summary]');
+  const errList = $('[data-error-list]');
+  const alertBox = $('[data-form-alert]');
+  const whenNo = $('[data-when-no]');
+  const draftNote = $('[data-draft-note]');
+  const summaryBox = $('[data-summary]');
+  const status = $('[data-status]');
+  const steps = $$('[data-step]', form);
+  const code = (new URLSearchParams(location.search).get('c') ?? '').trim().toUpperCase();
+  const draftKey = `rsvp-draft-${code}`;
+  // Fecha límite de site.md, pasada por rsvp.astro como data-deadline.
+  const ctx: ApiContext = { deadline: root.dataset.deadline ?? '' };
+
+  let alive = true;
+  let uid = 0;
+  let step = 1;
+  let inv: Invitation | null = null;
+  let existing = false;
+  let lastResponse: ResponseBody | null = null;
+  let busy = false;
+  let lastPayload: RsvpPayload | null = null;
+  let loaderTimer = 0;
+  let saveTimer = 0;
+  let loadToken = 0;
+
+  const say = (msg: string) => {
+    status.textContent = msg;
+  };
+
+  function setView(name: string, focus = false) {
+    for (const v of $$('[data-view]')) v.hidden = v.dataset.view !== name;
+    const target = $(`[data-view="${name}"]`);
+    target.classList.remove('is-enter');
+    void target.offsetWidth;
+    target.classList.add('is-enter');
+    if (focus) $('[data-focus-title]', target).focus();
+  }
+
+  // ----- Personas -----
+  const cards = () => $$('[data-person]', personsEl);
+  const attending = () => form.querySelector<HTMLInputElement>('input[name="attending"]:checked')?.value ?? '';
+  // Con "No" no hay pasos de personas ni logística: solo asistencia y resumen.
+  const skipping = () => attending() === 'no';
+
+  function addCard(p: PersonDraft) {
+    const frag = tpl.content.cloneNode(true) as DocumentFragment;
+    const card = frag.querySelector<HTMLElement>('[data-person]')!;
+    const id = ++uid;
+    const name = card.querySelector<HTMLInputElement>('[data-name]')!;
+    const allergies = card.querySelector<HTMLInputElement>('[data-allergies]')!;
+    name.id = `n${id}`;
+    name.value = p.fullName;
+    card.querySelector<HTMLLabelElement>('[data-label-name]')!.htmlFor = name.id;
+    allergies.id = `a${id}`;
+    allergies.value = p.allergies;
+    card.querySelector<HTMLLabelElement>('[data-label-allergies]')!.htmlFor = allergies.id;
+    card.querySelectorAll<HTMLInputElement>('[data-field="menu"] input').forEach((r) => {
+      r.name = `m${id}`;
+      r.checked = r.value === p.menu;
+    });
+    personsEl.append(frag);
+  }
+
+  function updatePersons() {
+    const list = cards();
+    const max = inv?.maxCompanions ?? 0;
+    const companions = list.length - 1;
+    list.forEach((card, i) => {
+      card.dataset.role = i ? 'acompanante' : 'principal';
+      card.querySelector('[data-person-title]')!.textContent = i ? `Acompañante ${i}` : 'Invitado principal';
+      const rm = card.querySelector<HTMLButtonElement>('[data-remove]')!;
+      rm.hidden = i === 0;
+      const who = card.querySelector<HTMLInputElement>('[data-name]')!.value.trim() || `acompañante ${i}`;
+      rm.setAttribute('aria-label', `Quitar a ${who}`);
+    });
+    const left = max - companions;
+    addBtn.hidden = max === 0 || left <= 0;
+    addNote.textContent =
+      max === 0
+        ? ''
+        : left <= 0
+          ? 'Ya han añadido a todas las personas de su invitación.'
+          : `Pueden añadir hasta ${left} ${left === 1 ? 'acompañante más' : 'acompañantes más'}.`;
+  }
+
+  function renderPersons(list: PersonDraft[]) {
+    cards().forEach((c) => c.remove());
+    const people = list.length ? list : [{ fullName: inv?.primaryGuest ?? '', menu: 'adulto', allergies: '' }];
+    people.slice(0, (inv?.maxCompanions ?? 0) + 1).forEach(addCard);
+    updatePersons();
+  }
+
+  // ----- Lectura y escritura del formulario -----
+  function read(): Draft {
+    const checked = (name: string) =>
+      form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
+    return {
+      attending: attending(),
+      people: cards().map((c) => ({
+        fullName: c.querySelector<HTMLInputElement>('[data-name]')!.value,
+        menu: c.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value ?? 'adulto',
+        allergies: c.querySelector<HTMLInputElement>('[data-allergies]')!.value,
+      })),
+      transport: checked('transport'),
+      lodging: $<HTMLInputElement>('#lodging').value,
+      song: $<HTMLInputElement>('#song').value,
+      messageYes: $<HTMLTextAreaElement>('#msg-yes').value,
+      messageNo: $<HTMLTextAreaElement>('#msg-no').value,
+      step,
+    };
+  }
+
+  function write(d: Draft) {
+    form
+      .querySelectorAll<HTMLInputElement>('input[name="attending"]')
+      .forEach((r) => (r.checked = r.value === d.attending));
+    renderPersons(d.people);
+    form
+      .querySelectorAll<HTMLInputElement>('input[name="transport"]')
+      .forEach((r) => (r.checked = r.value === d.transport));
+    $<HTMLInputElement>('#lodging').value = d.lodging;
+    $<HTMLInputElement>('#song').value = d.song;
+    $<HTMLTextAreaElement>('#msg-yes').value = d.messageYes;
+    $<HTMLTextAreaElement>('#msg-no').value = d.messageNo;
+  }
+
+  // ----- Validación -----
+  function msgFor(f: HTMLElement): string | null {
+    const kind = f.dataset.field;
+    if (kind === 'attending') return attending() ? null : 'Elijan una opción para seguir.';
+    if (kind === 'transport') {
+      return form.querySelector('input[name="transport"]:checked') ? null : 'Elijan una opción de transporte.';
+    }
+    if (kind === 'menu') return f.querySelector('input:checked') ? null : 'Elijan un menú para esta persona.';
+    const value = f.querySelector<HTMLInputElement>('input')!.value.trim();
+    if (kind === 'code') return value.length === 6 ? null : 'Escriban los 6 caracteres de su código.';
+    if (value.length >= 2) return null;
+    return f.closest('[data-role="principal"]')
+      ? 'Escriban nombre y apellidos.'
+      : 'Escriban el nombre completo de esta persona.';
+  }
+
+  const hasErr = (f: HTMLElement) => !!f.querySelector(':scope > .error:not([hidden])');
+
+  /**
+   * Muestra u oculta el error de un campo. Con announce, el mensaje también va a la región
+   * aria-live (blur): así un lector de pantalla lo anuncia sin mover el foco.
+   */
+  function setErr(f: HTMLElement, msg: string | null, announce = false) {
+    const err = f.querySelector<HTMLElement>(':scope > .error')!;
+    err.id ||= `e${++uid}`;
+    err.textContent = msg ?? '';
+    err.hidden = !msg;
+    if (announce && msg) say(`${contextOf(f)}. ${msg}`);
+    f.querySelectorAll<HTMLElement>('input, textarea').forEach((c) => {
+      // La descripción propia del control (p. ej. su hint) se guarda una sola vez;
+      // el id del error se añade detrás y se quita sin tocar lo demás.
+      c.dataset.descBase ??= c.getAttribute('aria-describedby') ?? '';
+      const base = c.dataset.descBase;
+      if (msg) {
+        c.setAttribute('aria-invalid', 'true');
+        c.setAttribute('aria-describedby', [base, err.id].filter(Boolean).join(' '));
+      } else {
+        c.removeAttribute('aria-invalid');
+        if (base) c.setAttribute('aria-describedby', base);
+        else c.removeAttribute('aria-describedby');
+      }
+    });
+  }
+
+  function contextOf(f: HTMLElement): string {
+    const kind = f.dataset.field;
+    if (kind === 'attending') return 'Asistencia';
+    if (kind === 'transport') return 'Transporte';
+    if (kind === 'code') return 'Código';
+    const who = f.closest<HTMLElement>('[data-person]')!.querySelector('[data-person-title]')!.textContent;
+    return `${who}: ${kind === 'name' ? 'nombre completo' : 'menú'}`;
+  }
+
+  function validate(n: number): HTMLElement[] {
+    const fields =
+      n === 1
+        ? [$('[data-field="attending"]')]
+        : n === 3
+          ? [$('[data-field="transport"]')]
+          : n === 2
+            ? cards().flatMap((c) => $$('[data-field="name"], [data-field="menu"]', c))
+            : [];
+    const bad: HTMLElement[] = [];
+    for (const f of fields) {
+      const m = msgFor(f);
+      setErr(f, m);
+      if (m) bad.push(f);
+    }
+    return bad;
+  }
+
+  function showErrors(fields: HTMLElement[]) {
+    errList.replaceChildren();
+    for (const f of fields) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = '#';
+      a.textContent = contextOf(f);
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        go(steps.findIndex((s) => s.contains(f)) + 1);
+        f.querySelector<HTMLElement>('input, textarea')?.focus();
+      });
+      li.append(a);
+      errList.append(li);
+    }
+    errSummary.hidden = fields.length === 0;
+    if (fields.length) errSummary.focus();
+  }
+
+  // ----- Pasos -----
+  function renderProgress(n: number) {
+    const order = skipping() ? [1, 4] : [1, 2, 3, 4];
+    bars.forEach((li, i) => {
+      li.hidden = !order.includes(i + 1);
+      li.classList.toggle('is-current', i === n - 1);
+    });
+    label.textContent = `Paso ${order.indexOf(n) + 1} de ${order.length} · ${STEPS[n - 1]}`;
+  }
+
+  function go(requested: number, opts: { focus?: boolean; back?: boolean } = {}) {
+    // Con "No" los pasos 2 y 3 no existen: cualquier salto a ellos cae en el resumen.
+    const n = skipping() && (requested === 2 || requested === 3) ? 4 : requested;
+    step = n;
+    steps.forEach((s, i) => (s.hidden = i !== n - 1));
+    const cur = steps[n - 1];
+    cur.classList.remove('is-enter-fwd', 'is-enter-back');
+    void cur.offsetWidth;
+    cur.classList.add(opts.back ? 'is-enter-back' : 'is-enter-fwd');
+    renderProgress(n);
+    homeLink.hidden = n !== 1;
+    backBtn.hidden = n === 1;
+    existingNote.hidden = !(existing && n === 4);
+    errSummary.hidden = true;
+    alertBox.hidden = true;
+    whenNo.hidden = attending() !== 'no';
+    if (n === 4) renderSummary(summaryBox, read(), true);
+    actions();
+    if (opts.focus !== false) $('.step__title', cur).focus();
+    say(label.textContent!);
+  }
+
+  function actions() {
+    submitBtn.textContent = busy
+      ? 'Enviando…'
+      : step === 1
+        ? attending() === 'no'
+          ? 'Enviar respuesta'
+          : 'Continuar'
+        : step === 4
+          ? existing
+            ? 'Guardar cambios'
+            : 'Confirmar asistencia'
+          : 'Continuar';
+    submitBtn.disabled = busy;
+    submitBtn.setAttribute('aria-busy', String(busy));
+    backBtn.disabled = busy;
+  }
+
+  // ----- Resumen (HTML de plantilla con valores escapados) -----
+  function renderSummary(box: HTMLElement, d: Draft, editable: boolean) {
+    const group = (title: string, n: number, rows: [string, string][], extra = '') => {
+      const edit = editable
+        ? `<button type="button" class="btn-text" data-goto="${n}">Editar<span class="visually-hidden"> ${title.toLowerCase()}</span></button>`
+        : '';
+      const dl = rows.map(([k, v]) => `<div class="summary__row"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+      return `<div class="summary__group"><div class="summary__head"><p class="summary__title">${title}</p>${edit}</div>${extra}<dl class="summary__list">${dl}</dl></div>`;
+    };
+
+    if (d.attending !== 'yes') {
+      const rows: [string, string][] = [['Respuesta', 'No podremos ir']];
+      if (d.messageNo.trim()) rows.push(['Mensaje', d.messageNo.trim()]);
+      box.innerHTML = group('Asistencia', 1, rows);
+      return;
+    }
+    const people = d.people
+      .map((p, i) => {
+        const name = p.fullName.trim() || (i ? `Acompañante ${i}` : 'Invitado principal');
+        const meta = `${MENU[p.menu]} · ${p.allergies.trim() ? `Alergias: ${p.allergies.trim()}` : 'Sin alergias'}`;
+        return `<div class="summary__person"><p class="summary__person-name">${esc(name)}</p><p class="summary__person-meta">${esc(meta)}</p></div>`;
+      })
+      .join('');
+    const logistics: [string, string][] = [['Transporte', TRANSPORT[d.transport] ?? 'Sin indicar']];
+    if (d.lodging.trim()) logistics.push(['Alojamiento', d.lodging.trim()]);
+    if (d.song.trim()) logistics.push(['Canción', d.song.trim()]);
+    if (d.messageYes.trim()) logistics.push(['Mensaje', d.messageYes.trim()]);
+    box.innerHTML =
+      group('Asistencia', 1, [['Respuesta', 'Sí, allí estaremos']]) +
+      group(d.people.length > 1 ? 'Personas' : 'Persona', 2, [], people) +
+      group('Logística', 3, logistics);
+  }
+
+  // ----- Borrador -----
+  function saveDraft() {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({ v: 1, d: read() }));
+      draftNote.hidden = false;
+    } catch {
+      /* sin almacenamiento: el formulario sigue funcionando */
+    }
+  }
+
+  function queueSave() {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(saveDraft, 400);
+  }
+
+  function loadDraft(): Draft | null {
+    try {
+      return (JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { d?: Draft } | null)?.d ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearDraft() {
+    window.clearTimeout(saveTimer);
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      /* nada que limpiar */
+    }
+    draftNote.hidden = true;
+  }
+
+  // ----- Envío -----
+  function payload(): RsvpPayload {
+    const d = read();
+    const yes = d.attending === 'yes';
+    const p: RsvpPayload = {
+      code,
+      attending: yes,
+      people: yes
+        ? d.people.map((x, i) => ({
+            fullName: x.fullName.trim(),
+            role: i ? 'acompanante' : 'principal',
+            menu: x.menu as RsvpPayload['people'][number]['menu'],
+            allergies: x.allergies.trim(),
+          }))
+        : [],
+    };
+    const opt = (k: 'lodging' | 'song' | 'message', v: string) => {
+      if (v.trim()) p[k] = v.trim();
+    };
+    if (yes) {
+      p.transport = d.transport as RsvpPayload['transport'];
+      opt('lodging', d.lodging);
+      opt('song', d.song);
+      opt('message', d.messageYes);
+    } else {
+      opt('message', d.messageNo);
+    }
+    return p;
+  }
+
+  function showAlert(msg: string, retry?: () => void) {
+    alertBox.replaceChildren();
+    const p = document.createElement('p');
+    p.textContent = msg;
+    alertBox.append(p);
+    if (retry) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn--secondary';
+      b.textContent = 'Reintentar envío';
+      b.addEventListener('click', retry);
+      alertBox.append(b);
+    }
+    alertBox.hidden = false;
+    alertBox.focus();
+  }
+
+  async function send(p: RsvpPayload) {
+    if (busy) return;
+    busy = true;
+    lastPayload = p;
+    actions();
+    alertBox.hidden = true;
+    const res = await submitRsvp(p, ctx);
+    if (!alive) return;
+    busy = false;
+    actions();
+
+    if ('savedAt' in res) {
+      clearDraft();
+      renderSummary($('[data-success-summary]'), read(), false);
+      $('[data-ics]').hidden = !p.attending;
+      $('[data-weekend]').hidden = !res.weekend;
+      // El enlace a la página privada solo existe tras un envío con weekend:true.
+      if (res.weekend) $<HTMLAnchorElement>('[data-weekend-link]').href = WEEKEND_HREF;
+      existing = true;
+      lastResponse = {
+        attending: p.attending,
+        people: p.people,
+        transport: p.transport,
+        lodging: p.lodging,
+        song: p.song,
+        message: p.message,
+      };
+      setView('success', true);
+      say('Hemos recibido su respuesta.');
+      return;
+    }
+    if (!res.ok) {
+      if (res.error === 'closed') {
+        $('[data-closed-summary]').hidden = true;
+        return setView('closed', true);
+      }
+      const retryable = res.error === 'network' || res.error === 'timeout' || res.error === 'server';
+      const retry = retryable ? () => lastPayload && send(lastPayload) : undefined;
+      showAlert(ERR_COPY[res.error] ?? ERR_COPY.invalid, retry);
+    }
+  }
+
+  // ----- Carga -----
+  function applyInvitation(res: { invitation: Invitation; closed: boolean; response: ResponseBody | null }) {
+    inv = res.invitation;
+    lastResponse = res.response;
+    greeting.textContent = `Hola, ${inv.name}`;
+    $('[data-closed-greeting]').textContent = greeting.textContent;
+
+    if (res.closed) {
+      $('[data-closed-summary]').hidden = !res.response;
+      if (res.response) renderSummary($('[data-closed-body]'), draftFrom(res.response), false);
+      setView('closed', true);
+      return;
+    }
+    existing = !!res.response;
+    write(res.response ? draftFrom(res.response) : emptyDraft(inv.primaryGuest));
+    let start = existing ? 4 : 1;
+    const saved = loadDraft();
+    if (saved) {
+      write(saved);
+      draftNote.hidden = false;
+      if (!existing) start = Math.min(Math.max(saved.step || 1, 1), 4);
+    }
+    setView('form');
+    go(start, { focus: false });
+  }
+
+  async function load() {
+    const token = ++loadToken;
+    // Producción sin API todavía: no hay nada que consultar, se muestra "Muy pronto" (con o sin código).
+    if (rsvpNotConfigured()) return setView('soon', true);
+    if (!code) {
+      lookupInput.value = code;
+      return setView('lookup');
+    }
+    window.clearTimeout(loaderTimer);
+    loaderTimer = window.setTimeout(() => {
+      if (alive && token === loadToken) setView('loading');
+    }, 300);
+    const res: ApiResponse = await fetchInvitation(code, ctx);
+    if (!alive || token !== loadToken) return;
+    window.clearTimeout(loaderTimer);
+    if (res.ok && 'invitation' in res) return applyInvitation(res);
+    if (!res.ok && res.error === 'not_found') {
+      lookupInput.value = code;
+      return setView('lookup');
+    }
+    setView('error', true);
+  }
+
+  // ----- Eventos -----
+  const blurCheck = (e: FocusEvent) => {
+    const f = (e.target as HTMLElement).closest<HTMLElement>('[data-field]');
+    if (!f || (e.relatedTarget && f.contains(e.relatedTarget as Node))) return;
+    setErr(f, msgFor(f), true);
+  };
+  const fixCheck = (e: Event) => {
+    const f = (e.target as HTMLElement).closest<HTMLElement>('[data-field]');
+    if (f && hasErr(f) && !msgFor(f)) setErr(f, null);
+  };
+
+  form.addEventListener('focusout', blurCheck);
+  lookupForm.addEventListener('focusout', blurCheck);
+  form.addEventListener('focusin', (e) => {
+    const f = (e.target as HTMLElement).closest<HTMLElement>('[data-field]');
+    if (f && hasErr(f)) setErr(f, null);
+  });
+  form.addEventListener('input', (e) => {
+    fixCheck(e);
+    if ((e.target as HTMLElement).matches('[data-name]')) updatePersons();
+    queueSave();
+  });
+  form.addEventListener('change', (e) => {
+    fixCheck(e);
+    if ((e.target as HTMLElement).getAttribute('name') === 'attending') {
+      whenNo.hidden = attending() !== 'no';
+      renderProgress(step);
+      actions();
+    }
+    queueSave();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (busy) return;
+    if (step < 4) {
+      const bad = validate(step);
+      if (bad.length) return showErrors(bad);
+      if (step === 1 && skipping()) return void send(payload());
+      return go(step + 1);
+    }
+    // Con "No" solo cuenta la asistencia; con "Sí" se revisan los tres pasos anteriores.
+    for (const n of skipping() ? [1] : [1, 2, 3]) {
+      const bad = validate(n);
+      if (bad.length) {
+        go(n);
+        return showErrors(bad);
+      }
+    }
+    void send(payload());
+  });
+
+  backBtn.addEventListener('click', () => go(step === 4 && skipping() ? 1 : Math.max(1, step - 1), { back: true }));
+
+  addBtn.addEventListener('click', () => {
+    addCard({ fullName: '', menu: 'adulto', allergies: '' });
+    updatePersons();
+    cards().at(-1)!.querySelector<HTMLInputElement>('[data-name]')!.focus();
+    queueSave();
+  });
+
+  personsEl.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-remove]');
+    if (!btn) return;
+    btn.closest('[data-person]')!.remove();
+    updatePersons();
+    (addBtn.hidden ? cards()[0].querySelector<HTMLInputElement>('[data-name]')! : addBtn).focus();
+    say('Acompañante quitado.');
+    queueSave();
+  });
+
+  form.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-goto]');
+    if (b) go(Number(b.dataset.goto));
+  });
+
+  $('[data-discard]').addEventListener('click', () => {
+    clearDraft();
+    if (!inv) return;
+    write(lastResponse ? draftFrom(lastResponse) : emptyDraft(inv.primaryGuest));
+    go(existing ? 4 : 1, { focus: false });
+    say('Borrador descartado.');
+  });
+
+  lookupForm.addEventListener('input', fixCheck);
+  lookupForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const lookupField = $('[data-field="code"]', lookupForm);
+    const m = msgFor(lookupField);
+    setErr(lookupField, m);
+    if (m) return lookupInput.focus();
+    location.assign(`${withBase('rsvp/')}?c=${encodeURIComponent(lookupInput.value.trim().toUpperCase())}`);
+  });
+
+  $('[data-retry]').addEventListener('click', () => void load());
+  $('[data-edit]').addEventListener('click', () => {
+    existing = true;
+    setView('form');
+    go(4);
+  });
+  $('[data-ics]').addEventListener('click', () => {
+    void import('../lib/rsvp-ics').then((m) => m.downloadIcs(code));
+  });
+
+  void load();
+
+  return () => {
+    alive = false;
+    window.clearTimeout(loaderTimer);
+    window.clearTimeout(saveTimer);
+  };
+}

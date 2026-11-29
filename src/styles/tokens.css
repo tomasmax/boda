@@ -1,0 +1,91 @@
+/*
+ * Tokens de diseño · Irlanda & Tomas
+ * Fuente: docs/art-direction.md (DECISIONES FINALES prevalecen) y docs/design-tokens.md.
+ * Paleta: solo burdeos y marfil. Sin acento dorado ni sepia.
+ *
+ * Las familias tipográficas (--font-script, --font-serif, --font-sans) las define
+ * Astro al cargar las fuentes (astro.config.mjs). Aquí no se redefinen.
+ * Pesos permitidos: 400 y 500. Nada de 300, 600 ni 700 en la interfaz.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Color */
+  --c-canvas: #49171d; /* fondo de toda la web */
+  --c-surface-1: #5a2129; /* superficies L1: tarjetas, RSVP, regalo, FAQ */
+  --c-ink: #f9f6ee; /* texto principal, filetes, iconos */
+  --c-ink-2: rgb(249 246 238 / 0.8); /* texto secundario */
+  --c-ink-3: rgb(249 246 238 / 0.72); /* meta (12-14 px) */
+  --c-line: rgb(249 246 238 / 0.16); /* filetes y divisores decorativos */
+  --c-line-strong: rgb(249 246 238 / 0.55); /* bordes de controles (≥ 4,5:1) */
+  --c-line-timeline: rgb(249 246 238 / 0.3); /* línea que une los iconos de la boda */
+  --c-error: #f4b8a6; /* mensajes de error sobre burdeos */
+
+  /* Escala tipográfica fluida (375 px → 1440 px, base 16 px) */
+  --fs-names: clamp(3.5rem, 1.2rem + 4.2vw, 5.25rem); /* nombres de la portada, script (80 px a 1440) */
+  --fs-display: clamp(3.5rem, 2.444rem + 4.507vw, 6.5rem); /* saludos grandes, script */
+  --fs-place: clamp(2.25rem, 1.9rem + 1.5vw, 3rem); /* lugar bajo la fecha, script (48 px a 1440) */
+  --fs-date: clamp(1.5rem, 1.3rem + 0.8vw, 2rem); /* fecha de la portada, sans (32 px a 1440) */
+  --fs-countdown: clamp(3.75rem, 3.2rem + 2.2vw, 4.5rem); /* cifras del contador, serif (72 px a 1440) */
+  --fs-statement: clamp(2.25rem, 1.634rem + 2.629vw, 4rem); /* titulares, serif */
+  --fs-time: clamp(1.75rem, 1.486rem + 1.127vw, 2.5rem); /* horas, serif */
+  --fs-script: clamp(1.5rem, 1.236rem + 1.127vw, 2.25rem); /* etiquetas en script */
+  --fs-script-title: clamp(1.5rem, 1.35rem + 0.45vw, 1.75rem); /* nombre de cada momento (28 px a 1440) */
+  --fs-section: clamp(1.25rem, 1.05rem + 0.9vw, 1.875rem); /* títulos de sección, sans (30 px a 1440) */
+  --fs-lead: clamp(1.125rem, 1.037rem + 0.376vw, 1.375rem); /* entradilla */
+  --fs-nav: 1.0625rem; /* navegación, 17 px */
+  --fs-body: 1rem;
+  --fs-secondary: 0.875rem;
+  --fs-meta: 0.75rem;
+
+  /* Interlineado */
+  --lh-display: 1.1;
+  --lh-statement: 1.15;
+  --lh-time: 1.2;
+  --lh-body: 1.6;
+  --lh-tight: 1.25;
+
+  /* Tracking */
+  --track-caps: 0.04em; /* títulos de sección y navegación en mayúsculas */
+  --track-date: 0.08em; /* fecha de la portada */
+
+  /* Espaciado (8 pt; 4 pt solo para micro-espacios) */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-9: 6rem; /* 96 */
+  --space-10: 8rem; /* 128 */
+
+  /* Contenedores y ritmo */
+  --container: 78.5rem; /* 1256 px de contenido a 1440 */
+  --measure: 65ch;
+  --gutter: clamp(1.5rem, 6.4vw, 5.75rem); /* 24 px a 375 → 92 px a 1440 */
+  --section-pad-y: clamp(4rem, 3.4rem + 3.4vw, 8rem); /* 64–80 en móvil, 96–128 en escritorio */
+  --section-title-gap: clamp(3rem, 2.5rem + 1.5vw, 4rem); /* título → contenido */
+  --nav-h: 4.75rem; /* 76 px en escritorio */
+  --nav-h-mobile: 3.5rem; /* 56 px en móvil */
+
+  /* Elevación y superficies */
+  --inset-surface: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --rule-w: 1px;
+
+  /* Movimiento (solo transform y opacity; excepción: trazo SVG de la línea del horario) */
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* entradas */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0); /* salidas */
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1); /* asentar la tira del fotomatón */
+
+  /* Tamaños de elementos */
+  --size-touch: 44px; /* área táctil mínima en móvil */
+  --size-icon: 104px; /* altura de los iconos de la boda, escritorio */
+  --stroke-icon: 1.1px;
+}

@@ -1,0 +1,308 @@
+---
+/*
+ * Portada: nombres, tira de fotomatón con cinta, fecha y lugar, y la intro.
+ * Secuencia de entrada (solo con reduced-motion: no-preference; si no, es el estado final):
+ *   0,0 s  los nombres se escriben de izquierda a derecha (clip-path)
+ *   0,3 s  la tira se asienta (solo rotación y desplazamiento, 0,7 s)
+ *   1,0 s  la cinta se pega (escala y opacidad)
+ *   1,0 s  las seis fotos se revelan una a una (velo marfil de 0,55 que se funde, 120 ms de desfase)
+ * Todo termina antes de 2,2 s.
+ */
+import { Picture } from 'astro:assets';
+import { getCollection, getEntry, render } from 'astro:content';
+import fotomaton from '../assets/hero-fotomaton.png';
+import cinta from '../assets/hero-cinta.png';
+
+const site = (await getCollection('site'))[0];
+if (!site) throw new Error('Falta src/content/site/site.md');
+
+const hero = await getEntry('sections', '01-hero');
+if (!hero?.data.hero) throw new Error('Falta el bloque hero en src/content/sections/01-hero.md');
+const { Content } = await render(hero);
+const { statement, dateDisplay, region } = hero.data.hero;
+
+/*
+ * Las seis fotos del fotomatón dentro de la imagen original (1170 × 1345 px), en orden de revelado.
+ * Cada polígono va en píxeles de la imagen; aquí se convierte a porcentaje para que escale con ella.
+ * Orden: primera fila (izquierda, derecha), segunda, tercera.
+ */
+const IMG_W = 1170;
+const IMG_H = 1345;
+const photoCells: Array<Array<[number, number]>> = [
+  [
+    [142, 82],
+    [506, 52],
+    [568, 500],
+    [210, 520],
+  ],
+  [
+    [545, 58],
+    [878, 32],
+    [930, 505],
+    [560, 525],
+  ],
+  [
+    [210, 520],
+    [568, 500],
+    [612, 965],
+    [258, 988],
+  ],
+  [
+    [562, 528],
+    [930, 505],
+    [998, 978],
+    [608, 985],
+  ],
+  [
+    [258, 988],
+    [612, 965],
+    [655, 1318],
+    [322, 1338],
+  ],
+  [
+    [612, 990],
+    [1000, 982],
+    [1048, 1298],
+    [660, 1322],
+  ],
+];
+const polygon = (pts: Array<[number, number]>) =>
+  `polygon(${pts.map(([x, y]) => `${((x / IMG_W) * 100).toFixed(2)}% ${((y / IMG_H) * 100).toFixed(2)}%`).join(', ')})`;
+const cells = photoCells.map(polygon);
+---
+
+<section id="inicio" class="hero">
+  <h1 class="names" transition:name="couple-names">
+    {site.data.coupleNames}
+  </h1>
+
+  <div class="stage">
+    <div class="strip">
+      <div class="photo">
+        <Picture
+          src={fotomaton}
+          formats={['avif', 'webp']}
+          widths={[400, 660, 990]}
+          sizes="(min-width: 768px) 416px, 62vw"
+          alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
+          loading="eager"
+          fetchpriority="high"
+          class="photo-img"
+        />
+        {cells.map((clip, i) => (
+          <span class="cell" style={`--poly:${clip};--i:${i}`} aria-hidden="true" />
+        ))}
+      </div>
+    </div>
+    <Picture
+      src={cinta}
+      formats={['avif', 'webp']}
+      widths={[450, 800]}
+      sizes="(min-width: 768px) 215px, 45vw"
+      alt=""
+      loading="eager"
+      class="tape"
+    />
+  </div>
+
+  <p class="date">{dateDisplay}</p>
+  <p class="place">{region}</p>
+
+  <div class="intro">
+    <p class="statement">{statement}</p>
+    <div class="lead">
+      <Content />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    --strip-visible: clamp(15.5rem, 14rem + 6vw, 20.625rem); /* lo que se ve de la tira: 248 → 330 px */
+    --strip-img: calc(var(--strip-visible) * 1.262); /* la imagen incluye márgenes transparentes */
+    --strip-rot: 0deg;
+    --tape-rot: -1deg;
+
+    padding-inline: var(--gutter);
+    padding-block-start: clamp(3.5rem, 2rem + 6vw, 7rem);
+    padding-block-end: var(--section-pad-y);
+    text-align: center;
+    overflow-x: clip;
+  }
+
+  .names {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-names);
+    line-height: 1.25;
+    padding-inline: 0.12em;
+    text-wrap: balance;
+  }
+
+  /* Tira y cinta comparten un mismo bloque de la anchura de la imagen */
+  .stage {
+    position: relative;
+    inline-size: var(--strip-img);
+    margin-inline: auto;
+    margin-block: clamp(2.25rem, 1.5rem + 3vw, 3.5rem) var(--space-5); /* 24 px hasta la fecha */
+  }
+
+  .strip {
+    transform: rotate(var(--strip-rot));
+  }
+
+  .photo {
+    position: relative;
+  }
+
+  .photo-img {
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* Velos de revelado: solo existen con movimiento permitido; si no, la foto se ve entera */
+  .cell {
+    display: none;
+  }
+
+  .tape {
+    position: absolute;
+    inset-block-start: calc(var(--strip-img) * -0.035);
+    inset-inline: 0;
+    inline-size: calc(var(--strip-visible) * 0.68);
+    margin-inline: auto;
+    height: auto;
+    transform: rotate(var(--tape-rot));
+    z-index: 2;
+  }
+
+  .date {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: var(--fs-date);
+    letter-spacing: var(--track-date);
+    /* letter-spacing also adds space after the last glyph; mirror it on the
+       start side so the visible characters are optically centred */
+    padding-inline-start: var(--track-date);
+    /* the global `p` measure cap (in ch) made this box narrower than the
+       container on wide screens, so its centred text drifted left */
+    max-inline-size: none;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 24 px de caja entre la fecha y el lugar (~20 px visibles): la "C" de la script sube por encima de su caja */
+  .place {
+    margin-block-start: var(--space-5);
+    font-family: var(--font-script);
+    font-size: var(--fs-place);
+    line-height: 1.2;
+  }
+
+  .intro {
+    margin-block-start: clamp(4rem, 3rem + 5vw, 7rem);
+  }
+
+  .statement {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-statement);
+    line-height: var(--lh-statement);
+    max-inline-size: none;
+    margin-inline: auto;
+  }
+
+  .lead {
+    margin-block-start: var(--space-5);
+    margin-inline: auto;
+    max-inline-size: var(--measure);
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+  }
+
+  .lead :global(p) {
+    max-inline-size: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .names {
+      animation: names-write 1400ms var(--ease-out) both;
+    }
+
+    .strip {
+      animation: strip-settle 700ms var(--ease-settle) 300ms both;
+    }
+
+    .tape {
+      animation: tape-stick 350ms var(--ease-out) 1000ms both;
+    }
+
+    .photo-img {
+      animation: photo-develop 900ms var(--ease-out) 1000ms both;
+    }
+
+    .cell {
+      display: block;
+      position: absolute;
+      inset: 0;
+      background: var(--c-ink);
+      clip-path: var(--poly);
+      animation: cell-develop 500ms var(--ease-out) both;
+      animation-delay: calc(1000ms + var(--i) * 120ms);
+    }
+  }
+
+  /* Negative block/start insets: the script's swashes overflow the line box,
+     so the clip must extend beyond it. The final keyframe drops the clip entirely
+     (fill-mode "both" would otherwise keep clipping after the animation). */
+  @keyframes names-write {
+    from {
+      clip-path: inset(-0.6em 100% -0.6em -0.4em);
+    }
+    99.9% {
+      clip-path: inset(-0.6em -0.4em -0.6em -0.4em);
+    }
+    to {
+      clip-path: none;
+    }
+  }
+
+  @keyframes strip-settle {
+    from {
+      transform: rotate(-12deg) translateY(24px);
+    }
+    to {
+      transform: rotate(var(--strip-rot)) translateY(0);
+    }
+  }
+
+  @keyframes tape-stick {
+    from {
+      opacity: 0;
+      transform: scale(1.08) rotate(-3deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(var(--tape-rot));
+    }
+  }
+
+  @keyframes cell-develop {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes photo-develop {
+    from {
+      filter: brightness(1.6) contrast(0.6);
+    }
+    to {
+      filter: brightness(1) contrast(1);
+    }
+  }
+</style>

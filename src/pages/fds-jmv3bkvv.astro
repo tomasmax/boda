@@ -1,0 +1,243 @@
+---
+/*
+ * Página privada del fin de semana. Ruta: /fds-jmv3bkvv/
+ * No está enlazada desde ningún sitio y Base.astro marca noindex/nofollow.
+ * Burgundy como el resto, con un marco "pase" de filetes marfil y una etiqueta en script.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+
+const entry = await getEntry('private', 'fin-de-semana');
+if (!entry) throw new Error('Falta src/content/private/fin-de-semana.md');
+const { intro, friday, sunday } = entry.data;
+
+const hora = (t: string) => (t.trimStart().startsWith('TODO') ? 'Hora por confirmar' : t);
+---
+
+<Base title="Fin de semana">
+  <main class="pass-page">
+    <div class="pass" role="region" aria-labelledby="pass-title">
+      <header class="pass__head">
+        <p class="pass__tag">Solo para vosotros</p>
+        <h1 id="pass-title" class="pass__title">
+          El fin de semana
+        </h1>
+        <p class="pass__intro">{intro}</p>
+      </header>
+
+      <div class="pass__halves">
+        <section id="viernes" class="half" aria-labelledby="viernes-title">
+          <p class="half__meta">{friday.title}</p>
+          <h2 id="viernes-title" class="half__script">
+            {friday.subtitle}
+          </h2>
+          <dl class="half__facts">
+            <div>
+              <dt>Hora</dt>
+              <dd class="half__time">{hora(friday.time)}</dd>
+            </div>
+            <div>
+              <dt>Lugar</dt>
+              <dd>{friday.place}</dd>
+            </div>
+            {friday.dress && (
+              <div>
+                <dt>Dress code</dt>
+                <dd>{friday.dress}</dd>
+              </div>
+            )}
+          </dl>
+          <p class="half__text">{friday.text}</p>
+        </section>
+
+        <section id="domingo" class="half" aria-labelledby="domingo-title">
+          <p class="half__meta">{sunday.title}</p>
+          <h2 id="domingo-title" class="half__script">
+            {sunday.subtitle}
+          </h2>
+          <dl class="half__facts">
+            <div>
+              <dt>Hora</dt>
+              <dd class="half__time">{hora(sunday.time)}</dd>
+            </div>
+            <div>
+              <dt>Lugar</dt>
+              <dd>{sunday.place}</dd>
+            </div>
+          </dl>
+          <p class="half__plan">{sunday.plan}</p>
+          <p class="half__text">{sunday.text}</p>
+        </section>
+      </div>
+
+      <footer class="pass__foot">
+        <a class="pass__back" href={withBase('')}>
+          Volver al inicio
+        </a>
+      </footer>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .pass-page {
+    min-block-size: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    padding-block: var(--space-7);
+    padding-inline: var(--gutter);
+  }
+  .pass {
+    position: relative;
+    max-inline-size: 64rem;
+    inline-size: 100%;
+    margin-inline: auto;
+    padding: var(--space-8) var(--space-6);
+    border: 1px solid var(--c-ink);
+    border-radius: 2px;
+  }
+  /* Segundo filete: el "doble filete" del pase */
+  .pass::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgb(249 246 238 / 0.45);
+    pointer-events: none;
+  }
+  .pass__head {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    text-align: center;
+    margin-block-end: var(--space-7);
+  }
+  .pass__tag {
+    font-family: var(--font-script);
+    font-size: var(--fs-script);
+    line-height: 1.15;
+    color: var(--c-ink-2);
+  }
+  .pass__title {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(3rem, 2.2rem + 3.6vw, 5.5rem);
+    line-height: 1.25;
+    padding-block: var(--space-2);
+  }
+  .pass__intro {
+    max-inline-size: var(--measure);
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+    text-wrap: balance;
+  }
+  .pass__halves {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+    min-inline-size: 0;
+  }
+  @media (min-width: 48rem) {
+    .pass__halves {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0;
+    }
+    .half:first-child {
+      padding-inline-end: var(--space-6);
+      border-inline-end: var(--rule-w) solid rgb(249 246 238 / 0.3);
+    }
+    .half:last-child {
+      padding-inline-start: var(--space-6);
+    }
+  }
+  .half {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+  }
+  .half + .half {
+    padding-block-start: var(--space-7);
+    border-block-start: var(--rule-w) solid rgb(249 246 238 / 0.3);
+  }
+  @media (min-width: 48rem) {
+    .half + .half {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+  }
+  .half__meta {
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    color: var(--c-ink-3);
+  }
+  .half__script {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 1.8rem + 2.4vw, 4.25rem);
+    line-height: 1.2;
+    overflow-wrap: normal;
+    margin-block: var(--space-2);
+  }
+  .half__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
+  .half__facts dt {
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    color: var(--c-ink-3);
+    margin-block-end: var(--space-1);
+  }
+  .half__facts dd {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+  .half__facts .half__time {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-time);
+    line-height: var(--lh-time);
+  }
+  .half__plan {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-time);
+    line-height: var(--lh-time);
+  }
+  .half__text {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--c-ink-2);
+    max-inline-size: var(--measure);
+  }
+  .pass__foot {
+    margin-block-start: var(--space-6);
+    text-align: center;
+  }
+  .pass__back {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch);
+    font-size: var(--fs-secondary);
+    color: var(--c-ink-2);
+  }
+  .pass__back:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 3px;
+  }
+  @media (max-width: 47.98rem) {
+    .pass {
+      padding: var(--space-6) var(--space-5);
+    }
+    .pass::before {
+      inset: 6px;
+    }
+  }
+</style>

@@ -1,0 +1,260 @@
+---
+/*
+ * La boda: los cuatro momentos del día (llegada, ceremonia, banquete, fiesta) con su icono y su hora.
+ * Escritorio: cuatro columnas iguales y una línea que une los centros de los iconos.
+ * Móvil: lista vertical con la línea a la izquierda.
+ * Movimiento (solo con reduced-motion: no-preference): la línea se dibuja y cada paso sube con el scroll
+ * (animation-timeline: view()), o al entrar en pantalla si no hay soporte. Los iconos son estáticos.
+ */
+import { getEntry } from 'astro:content';
+import Section from './Section.astro';
+import { Llegada, Ceremonia, Banquete, Fiesta } from './icons';
+
+const boda = await getEntry('sections', '03-boda');
+if (!boda) throw new Error('Falta src/content/sections/03-boda.md');
+
+const icons = { llegada: Llegada, ceremonia: Ceremonia, banquete: Banquete, fiesta: Fiesta } as const;
+const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
+---
+
+<Section id="boda" title={boda.data.title} align={boda.data.align} headline={boda.data.headline}>
+  <div class="tl" data-timeline>
+    <ol class="tl-list">
+      {boda.data.timeline.map((item, i) => {
+        const Icon = icons[item.icon];
+        return (
+          <li class="tl-item" data-icon={item.icon} style={`--i:${i}`}>
+            <div class="tl-icon">
+              <Icon height={ICON_HEIGHT} />
+            </div>
+            <p class="tl-time">{item.time}</p>
+            <h3 class="tl-title">{item.title}</h3>
+            {item.text && <p class="tl-text">{item.text}</p>}
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+
+  {boda.data.note && <p class="tl-note">{boda.data.note}</p>}
+</Section>
+
+<style>
+  .tl-list {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    text-align: center;
+  }
+
+  /* Línea que une los centros de los iconos */
+  .tl-list::before {
+    content: '';
+    position: absolute;
+    inset-inline: 12.5%;
+    inset-block-start: calc(var(--size-icon) / 2);
+    block-size: 1px;
+    background: var(--c-line-timeline);
+    transform-origin: left center;
+  }
+
+  .tl-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .tl-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--size-icon);
+  }
+
+  .tl-icon :global(svg),
+  .tl-icon :global(img) {
+    block-size: 100%;
+    inline-size: auto;
+  }
+
+  /* El global de imágenes limita a 100 % de la columna: el Banquete (más ancho) necesita su proporción natural */
+  .tl-icon :global(img) {
+    max-inline-size: none;
+  }
+
+  .tl-time {
+    margin-block-start: var(--space-2);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--fs-time);
+    line-height: var(--lh-time);
+    color: var(--c-ink);
+  }
+
+  .tl-title {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-script-title);
+    line-height: 1.2;
+  }
+
+  .tl-text {
+    margin-inline: auto;
+    max-inline-size: 26ch;
+    font-size: var(--fs-secondary);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+  }
+
+  .tl-note {
+    margin-block-start: var(--space-8);
+    font-size: var(--fs-secondary);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+    text-align: center;
+    margin-inline: auto;
+  }
+
+  /* Línea que se dibuja con el scroll (navegadores con animation-timeline) */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .tl-list::before {
+        animation: tl-draw-x linear both;
+        animation-timeline: view();
+        animation-range: entry 5% cover 45%;
+      }
+
+      .tl-item {
+        animation: tl-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+    }
+
+    /* Respaldo sin animation-timeline: se activa al entrar en pantalla (ver timeline.ts) */
+    [data-anim='io'] .tl-list::before {
+      transform: scaleX(0);
+      transition: transform 1200ms var(--ease-out);
+    }
+
+    [data-anim='io'].is-in .tl-list::before {
+      transform: scaleX(1);
+    }
+
+    [data-anim='io'] .tl-item {
+      opacity: 0;
+      transform: translateY(8px);
+      transition:
+        opacity var(--motion-200) var(--ease-out),
+        transform var(--motion-200) var(--ease-out);
+      transition-delay: calc(var(--i) * 150ms);
+    }
+
+    [data-anim='io'].is-in .tl-item {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes tl-draw-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes tl-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Móvil: lista vertical, la línea baja por la izquierda, todo alineado a la izquierda */
+  @media (max-width: 767.98px) {
+    .tl-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+      text-align: left;
+    }
+
+    .tl-list::before {
+      inset-inline: auto;
+      inset-block-start: 2rem;
+      inset-block-end: 2rem;
+      inline-size: 1px;
+      block-size: auto;
+      inset-inline-start: 2rem;
+      transform-origin: top center;
+    }
+
+    .tl-item {
+      display: grid;
+      grid-template-columns: 4rem minmax(0, 1fr);
+      column-gap: var(--space-5);
+      align-items: start;
+      padding-inline: 0;
+    }
+
+    .tl-icon {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      block-size: 4rem;
+      inline-size: 4rem;
+    }
+
+    /* El Banquete es una imagen con proporción propia: sin esto, a 4 rem de columna se sale ~33 px por la derecha.
+       Se limita al ancho de la columna y la altura sigue la proporción (centrado en vertical). */
+    .tl-icon :global(img) {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    .tl-time,
+    .tl-title,
+    .tl-text {
+      grid-column: 2;
+      margin-inline: 0;
+      max-inline-size: none;
+    }
+
+    .tl-time {
+      margin-block-start: 0;
+    }
+
+    .tl-note {
+      text-align: left;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        .tl-list::before {
+          animation-name: tl-draw-y;
+        }
+      }
+    }
+  }
+
+  @keyframes tl-draw-y {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/timeline.ts';
+</script>

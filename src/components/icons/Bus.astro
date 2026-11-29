@@ -1,0 +1,125 @@
+---
+/*
+ * Bus: simple vintage coach, side view. Single-weight outline, no fill.
+ */
+export interface Props {
+  /** Rendered height in CSS px. Default 96. */
+  height?: number;
+  /** Rendered width in CSS px. Default: height times the icon's aspect ratio. */
+  width?: number;
+  /** Stroke width in CSS px. Non-scaling, so it stays the same at any size. Default 1.5. */
+  strokeWidth?: number;
+  /** Accessible name. Setting it exposes the icon as role="img"; otherwise it is hidden from assistive tech. */
+  title?: string;
+  /** Extra classes on the root <svg> (passthrough). */
+  class?: string;
+}
+
+const ASPECT = 1.0;
+const { height = 96, width, title, class: className, strokeWidth = 1.5 } = Astro.props;
+const w = width ?? Math.round(height * ASPECT * 100) / 100;
+const labelled = typeof title === 'string' && title.length > 0;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 120 120"
+  width={w}
+  height={height}
+  class:list={['icon icon-bus', className]}
+  role={labelled ? 'img' : undefined}
+  aria-hidden={labelled ? undefined : 'true'}
+  focusable="false"
+>
+  {labelled && <title>{title}</title>}
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M22 32H90Q102 32 106 46L108 54V84H12V40Q12 32 22 32Z"
+  />
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M22 40H40V54H22Z"
+  />
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M46 40H64V54H46Z"
+  />
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M70 40H86V54H70Z"
+  />
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M92 62H103V84H92Z"
+  />
+  <path
+    class="icon-stroke"
+    pathLength="1"
+    fill="none"
+    stroke="currentColor"
+    vector-effect="non-scaling-stroke"
+    stroke-width={strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M40 26H70V32H40Z"
+  />
+  <g class="wheels">
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M34 84A8 8 0 1 1 34 100A8 8 0 1 1 34 84Z"
+    />
+    <path
+      class="icon-stroke"
+      pathLength="1"
+      fill="none"
+      stroke="currentColor"
+      vector-effect="non-scaling-stroke"
+      stroke-width={strokeWidth}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M86 84A8 8 0 1 1 86 100A8 8 0 1 1 86 84Z"
+    />
+  </g>
+</svg>

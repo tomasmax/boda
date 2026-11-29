@@ -1,0 +1,15 @@
+# Salidas y dependencias
+dist
+.astro
+node_modules
+
+# Material de referencia y documentación de trabajo (no se publica)
+references
+docs
+
+# Generados o que no conviene reescribir
+package-lock.json
+apps-script/*.gs
+
+# Textos de la pareja y YAML con comentarios: se editan tal cual
+src/content/**/*.md

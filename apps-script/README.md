@@ -1,0 +1,149 @@
+# RSVP de la boda: Google Sheet + Apps Script
+
+Este paquete tiene tres piezas:
+
+| Archivo                                                             | Qué es                                                                                     |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `apps-script/Code.gs`                                               | El código que recibe las confirmaciones, las guarda en la hoja y envía el aviso por email. |
+| `apps-script/appsscript.json`                                       | La configuración del proyecto (zona horaria, permisos, web app).                           |
+| `sheet-template/invitaciones.csv` y `sheet-template/respuestas.csv` | Las plantillas de las pestañas, con 3 códigos de prueba.                                   |
+
+El script está **ligado a la hoja** (se crea desde la hoja, con Extensiones → Apps Script). Por eso no hace falta ningún ID: usa "la hoja en la que está el script". Si copias la hoja, el script se copia también, pero con su propia URL de despliegue.
+
+Contrato de la API (para desarrollo): `docs/rsvp-api.md`.
+
+---
+
+## 1. Crear la hoja
+
+1. Entra en Google Sheets y crea una hoja nueva. Ponle nombre, por ejemplo, "Boda RSVP".
+2. Zona horaria: **Archivo → Configuración → Zona horaria → (GMT+01:00) Madrid**. Así las fechas se guardan en hora de Madrid.
+
+## 2. Importar las plantillas
+
+1. **Archivo → Importar → Subir** y elige `sheet-template/invitaciones.csv`. Elige "Insertar nueva hoja". Cambia el nombre de la pestaña a exactamente **`Invitaciones`** (con mayúscula).
+2. Repite con `sheet-template/respuestas.csv`. La pestaña debe llamarse exactamente **`Respuestas`**. Solo tiene cabeceras, es normal que esté vacía.
+3. Borra la pestaña "Hoja 1" que viene por defecto. No crees una pestaña `Resumen`: el script la crea sola.
+
+No cambies los nombres de las cabeceras (`codigo`, `nombre_invitacion`, `acompanantes_max`...). El script las busca por nombre, así que **puedes reordenar las columnas**, pero no renombrarlas. Puedes añadir columnas nuevas (por ejemplo, `telefono`) sin problema.
+
+## 3. Abrir el editor de Apps Script
+
+1. En la hoja: **Extensiones → Apps Script**. Se abre una pestaña con el editor.
+2. Borra el contenido de `Código.gs` y pega **todo** el contenido de `apps-script/Code.gs`.
+3. Muestra el archivo de configuración: en el engranaje **⚙ Configuración del proyecto**, marca **"Mostrar el archivo de manifiesto appsscript.json en el editor"**. Vuelve al editor. Aparece `appsscript.json`: borra su contenido y pega el de `apps-script/appsscript.json`.
+4. Ponle nombre al proyecto (por ejemplo, "RSVP boda") en **⚙ Configuración del proyecto**.
+5. Guarda (Ctrl/Cmd + S).
+
+## 4. Configurar los emails (propiedad de script)
+
+Los destinatarios **no están en el código**. Se guardan en las propiedades del script:
+
+1. En el editor: **⚙ Configuración del proyecto → Propiedades del script → Añadir propiedad del script**.
+2. Propiedad: `NOTIFY_TO`
+3. Valor: vuestros dos emails separados por coma, p. ej. `persona1@ejemplo.com,persona2@ejemplo.com` (sustituye por vuestras direcciones reales)
+4. **Guardar propiedades del script**.
+
+## 5. Ejecutar la configuración una vez (y dar permisos)
+
+1. Vuelve a la hoja y recarga la página (F5). Aparece el menú **Boda**.
+2. **Boda → Configurar hoja**. La primera vez Google pide permisos:
+   - "Revisión de permisos" → elige tu cuenta.
+   - Si sale "Google no ha verificado esta aplicación": **Configuración avanzada → Ir a RSVP boda (no seguro)** → **Permitir**. Es tu propio script, es normal.
+3. La configuración crea la pestaña `Resumen`, pone las fórmulas de estado en `Invitaciones`, las listas desplegables y la cabecera fija. Si todo va bien, sale el aviso "Hoja configurada".
+
+## 6. Generar los códigos y los enlaces
+
+1. **Boda → Generar códigos**: rellena el campo `codigo` de cada invitación que tenga `nombre_invitacion` y no tenga código. Son códigos de 6 caracteres sin letras confusas (sin 0/O ni 1/I/L). Son únicos en toda la hoja.
+2. **Boda → Rellenar enlaces**: escribe en `enlace` el enlace de cada invitación, `https://boda.irlanda.tomasmadariaga.com/rsvp?c=CODIGO`. Ese es el enlace que se envía a cada familia.
+
+Para tener los 150 códigos: escribe las 150 invitaciones (con `nombre_invitacion`, `invitado_principal`, `acompanantes_max` y `fin_de_semana` = sí/no) y después usa los dos botones. Se pueden volver a usar sin problema: solo tocan códigos vacíos (o enlaces).
+
+## 7. Probar el email
+
+**Boda → Probar email**. Debe llegar un correo de prueba a las dos direcciones. Si no llega, revisa la propiedad `NOTIFY_TO` (paso 4).
+
+## 8. Desplegar la web app
+
+1. En el editor: **Implementar → Nueva implementación**.
+2. Tipo: **Aplicación web** (icono del engranaje).
+3. Descripción: "RSVP v1".
+4. **Ejecutar como: Yo** (tu cuenta).
+5. **Quién tiene acceso: Cualquier usuario** (en español, "Anyone" = "Cualquier usuario"; **no** "Cualquier usuario con cuenta de Google").
+6. **Implementar**. Autoriza otra vez si lo pide.
+7. Copia la **URL de la aplicación web**. Termina en `/exec`. No uses la que termina en `/dev`: esa solo funciona para ti.
+
+### Poner la URL en la web
+
+1. En GitHub, en el repositorio: **Settings → Secrets and variables → Actions → pestaña Variables → New repository variable**.
+2. Nombre: `PUBLIC_RSVP_API_URL`. Valor: la URL `/exec` que has copiado.
+3. Lanza de nuevo el despliegue de la web (GitHub Actions) para que coja el valor.
+
+## 9. Probar con los códigos de prueba
+
+Desde una terminal (sustituye `URL_EXEC` por tu URL):
+
+```bash
+# Ping (debe devolver {"ok":true,"now":"..."})
+curl -sL "URL_EXEC?ping=1"
+
+# Buscar una invitación (TEST01 = 0 acompañantes, TEST02 = 1 y fin de semana, TEST03 = 3)
+curl -sL "URL_EXEC?c=TEST02"
+
+# Código que no existe: {"ok":false,"error":"not_found"}
+curl -sL "URL_EXEC?c=NOPE00"
+
+# Confirmar asistencia (POST como text/plain, se sigue la redirección con -L)
+curl -sL -H 'Content-Type: text/plain;charset=utf-8' \
+  -d '{"code":"TEST02","attending":true,"people":[{"fullName":"Ana Prueba","role":"principal","menu":"adulto","allergies":""},{"fullName":"Pablo Prueba","role":"acompanante","menu":"vegetariano","allergies":"frutos secos"}],"transport":"ambos","lodging":"","song":"","message":"Prueba"}' \
+  "URL_EXEC"
+
+# Decir que no asistes: {"ok":true,...}
+curl -sL -H 'Content-Type: text/plain;charset=utf-8' \
+  -d '{"code":"TEST03","attending":false,"people":[],"transport":"no","message":"Prueba"}' \
+  "URL_EXEC"
+```
+
+Cada POST de prueba **escribe filas y envía un email** a los novios. Revisa la hoja después y borra las pruebas (ver siguiente sección).
+
+Errores posibles (siempre HTTP 200, el error va en el JSON): `not_found`, `closed`, `invalid` (con `details`, por ejemplo `people[1].menu`), `rate_limited` (más de 10 envíos al día para un mismo código, o más de 300 búsquedas fallidas en una hora), `busy` (dos envíos a la vez; reintentar) y `server` (error interno inesperado; mira **Ejecuciones**, no reintentes en bucle).
+
+## 10. Borrar los datos de prueba antes del lanzamiento
+
+1. En `Invitaciones`: borra las filas de `TEST01`, `TEST02` y `TEST03` (selecciona las filas → clic derecho → Eliminar filas).
+2. En `Respuestas`: borra **todas** las filas de prueba (las que tengan `codigo` TEST01/02/03). Si no hay respuestas reales, puedes borrar todo menos la cabecera.
+3. En `Resumen`, todo debe quedar a cero. Las fórmulas no hay que tocarlas.
+4. El límite por código y la cuota de email se reinician solos cada día; no hay que tocar nada.
+
+No borres la cabecera de las pestañas ni la pestaña `Resumen`.
+
+## 11. Cambiar el código más adelante
+
+Cuando cambies `Code.gs` en el editor:
+
+1. **Guardar** el proyecto.
+2. **Implementar → Administrar implementaciones**.
+3. Junto a la implementación activa, icono del **lápiz** → **Versión: Nueva versión** → **Implementar**.
+
+La URL `/exec` **no cambia** y la web sigue funcionando. Si haces **Nueva implementación**, la URL cambia y hay que actualizar `PUBLIC_RSVP_API_URL` y volver a desplegar la web. Evítalo.
+
+## 12. Cuotas, zona horaria y revisión
+
+- **Email:** Gmail personal permite **100 destinatarios al día**. Cada confirmación envía a 2 direcciones, así que son unas **50 confirmaciones al día** (una cuenta de Google Workspace permite más). Si la cuota se agota, la confirmación se guarda igualmente en la hoja; solo deja de llegar el aviso. Revisa la hoja de vez en cuando.
+- **Límite por código:** 10 envíos al día para cada código (protección contra abuso). Se guarda en la caché de Apps Script, así que es orientativo.
+- **Límite de búsquedas:** como protección contra adivinar códigos, cuentan las búsquedas (`?c=`) que terminan en `not_found`. Si pasan de 300 en una hora (contador global, por hora de Madrid), las siguientes devuelven `rate_limited` hasta la hora siguiente. Los códigos válidos no se ven afectados. Un pico de códigos mal escritos puede bloquear las búsquedas fallidas de toda esa hora; las confirmaciones no cambian.
+- **Fecha límite:** `30/04/2027 23:59` hora de Madrid, fijada en el código. Pasada esa hora, la web muestra el aviso de plazo terminado y la API rechaza nuevos envíos (`closed`).
+- **Zona horaria:** la hoja y el proyecto están en **Europe/Madrid** (paso 1 y `appsscript.json`). No la cambies.
+- **Ver errores:** en el editor, **Ejecuciones** (icono de reloj) muestra los errores de las peticiones.
+
+## 13. Respuesta de los invitados: qué guarda la hoja
+
+- Una confirmación = **una fila por persona** en `Respuestas`, con la misma `version`.
+- Cuando alguien modifica su respuesta, se crea una nueva `version` y las filas anteriores pasan a `vigente = no`. Solo las filas con `vigente = sí` cuentan en el `Resumen`.
+- Un "no asisto" = una fila sin datos de persona, con `asiste = no`.
+- El rol de los acompañantes se guarda como `acompanante` (sin ñ), tal y como lo envía la web.
+
+## 14. Qué no hace el script
+
+- No envía el enlace a las familias: eso lo haces tú con la columna `enlace`.
+- No borra datos. Si quieres corregir algo, edita la hoja a mano.

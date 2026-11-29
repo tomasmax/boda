@@ -1,0 +1,4 @@
+codigo,nombre_invitacion,invitado_principal,acompanantes_max,fin_de_semana,grupo,notas,enlace,estado
+TEST01,Familia de prueba 0,Juan García,0,no,Prueba,Sin acompañantes,,
+TEST02,Familia de prueba 1,Ana Pérez,1,sí,Prueba,Con fin de semana,,
+TEST03,Familia de prueba 3,Luis Martín,3,no,Prueba,Tres acompañantes,,

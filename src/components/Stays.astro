@@ -1,0 +1,220 @@
+---
+/*
+ * Viaje y alojamiento (id="alojamiento"). Lee src/content/sections/05-alojamiento.md.
+ * Usa Section: título a la derecha en escritorio, a la izquierda en móvil.
+ * Orden: bloque destacado del pueblo (foto de Cardona + texto + enlace), dos tarjetas de alojamiento
+ * en dos columnas (en móvil, apiladas) y la nota final. Los enlaces se abren en una pestaña nueva.
+ */
+import { Picture } from 'astro:assets';
+import { getEntry, render } from 'astro:content';
+import Section from './Section.astro';
+import { Cama } from './icons';
+import castillo from '../assets/castillo-cardona.avif';
+
+const entry = await getEntry('sections', '05-alojamiento');
+if (!entry) throw new Error('Falta src/content/sections/05-alojamiento.md');
+const { Content } = await render(entry);
+const { feature, stays } = entry.data;
+
+// Texto oculto para lectores de pantalla: dice a qué se refiere el enlace y que se abre en otra pestaña.
+const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
+---
+
+<Section
+  id="alojamiento"
+  title={entry.data.title}
+  align="right"
+  headline={entry.data.headline}
+  headlineStyle="statement"
+>
+  <div class="stays__body">
+    {feature && (
+      <article class="feature">
+        <figure class="feature__media">
+          <Picture
+            src={castillo}
+            formats={['avif', 'webp']}
+            fallbackFormat="webp"
+            widths={[640, 960, 1280, 1920, 2560]}
+            sizes="(max-width: 599px) 225vw, (max-width: 1023px) 188vw, 100vw"
+            quality={80}
+            alt="Castillo de Cardona sobre la colina"
+            loading="lazy"
+            decoding="async"
+            class="feature__img"
+          />
+        </figure>
+        <div class="feature__info">
+          <h3 class="stay__name">{feature.title}</h3>
+          <p class="stay__text">{feature.text}</p>
+          <p class="stay__link">
+            <a href={feature.link.url} rel="noopener" target="_blank">
+              {feature.link.label}
+              <span class="visually-hidden">{newTab('Cardona')}</span>
+            </a>
+          </p>
+        </div>
+      </article>
+    )}
+
+    <ul class="stays__grid" role="list">
+      {stays.map((s) => (
+        <li class="stay">
+          <Cama height={32} strokeWidth={1.25} class="stay__icon" />
+          <h3 class="stay__name">{s.name}</h3>
+          <p class="stay__text">{s.text}</p>
+          <p class="stay__link">
+            <a href={s.link.url} rel="noopener" target="_blank">
+              {s.link.label}
+              <span class="visually-hidden">{newTab(s.name)}</span>
+            </a>
+          </p>
+        </li>
+      ))}
+    </ul>
+
+    <div class="stays__note">
+      <Content />
+    </div>
+  </div>
+</Section>
+
+<style>
+  /* minmax(0, 1fr): la foto a sangre no puede ensanchar la columna del contenedor */
+  .stays__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  /* El recorte de la sección impide que la foto a sangre (100vw incluye la barra de desplazamiento)
+     genere scroll horizontal. */
+  :global(#alojamiento) {
+    overflow-x: clip;
+  }
+
+  /* Bloque del pueblo: foto a sangre (de borde a borde de la ventana) y, debajo, el texto alineado al contenedor */
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .feature__media {
+    margin-block: 0;
+    margin-inline: calc(50% - 50vw);
+    width: 100vw;
+    overflow: clip;
+  }
+  /* Escritorio: 3:1 con tope de 560 px de alto; el recorte centra el castillo */
+  .feature__img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 3 / 1;
+    max-block-size: 560px;
+    object-fit: cover;
+    object-position: center 45%;
+  }
+  /* Tableta (600–1023 px): 16:10, centrado en el castillo (su centro está al 49 % de la foto) */
+  @media (min-width: 600px) and (max-width: 1023.98px) {
+    .feature__img {
+      aspect-ratio: 16 / 10;
+      max-block-size: none;
+      object-position: 49% center;
+    }
+  }
+  /* Móvil (< 600 px): 4:3; la foto se recorta a los lados y el castillo queda en el centro */
+  @media (max-width: 599.98px) {
+    .feature__img {
+      aspect-ratio: 4 / 3;
+      max-block-size: none;
+      object-position: 49% center;
+    }
+  }
+  /* Movimiento suave: la foto entra escalando de 1,05 a 1. Solo con scroll-driven animations y sin reducir movimiento. */
+  @keyframes cardona-settle {
+    from {
+      transform: scale(1.05);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .feature__img {
+        animation: cardona-settle linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+      }
+    }
+  }
+  .feature__info {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+
+  .stays__grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48rem) {
+    .stays__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+    }
+  }
+
+  /* Tarjeta: misma estructura en las dos; el enlace va siempre abajo, así las alturas casan */
+  .stay {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    background: var(--c-surface-1);
+    border: var(--rule-w) solid var(--c-line);
+    border-radius: 4px;
+    box-shadow: var(--inset-surface);
+  }
+  .stay :global(.stay__icon) {
+    color: var(--c-ink);
+  }
+  .stay__name {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-script);
+    line-height: 1.15;
+  }
+  .stay__text {
+    font-size: var(--fs-secondary);
+    line-height: 1.5;
+    color: var(--c-ink-2);
+  }
+  .stay__link {
+    margin-block-start: auto;
+    padding-block-start: var(--space-3);
+    font-size: var(--fs-secondary);
+    font-weight: 500;
+  }
+  .stay__link a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch);
+    text-decoration-thickness: 1px;
+  }
+
+  .stays__note {
+    font-size: var(--fs-secondary);
+    color: var(--c-ink-2);
+    max-inline-size: var(--measure);
+  }
+  .stays__note :global(p + p) {
+    margin-block-start: var(--space-3);
+  }
+  @media (max-width: 47.98rem) {
+    .stay {
+      padding: var(--space-4);
+    }
+  }
+</style>
