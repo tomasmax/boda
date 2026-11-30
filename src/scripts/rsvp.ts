@@ -1,8 +1,9 @@
 // Controlador del flujo RSVP (/rsvp?c=CODIGO). Vanilla TS.
-// Se monta en astro:page-load y lee location.search dentro de init (tech-notes §4).
+// Se monta con onPage (scripts/page.ts) y lee location.search dentro de init.
 import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
 import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
 import { withBase } from '../lib/url';
+import { onPage } from './page';
 
 interface PersonDraft {
   fullName: string;
@@ -35,17 +36,10 @@ const ERR_COPY: Record<string, string> = {
   timeout: 'No hemos podido enviarlo. Sus respuestas siguen guardadas: inténtenlo de nuevo.',
 };
 
-let teardown: (() => void) | null = null;
-
-document.addEventListener('astro:page-load', () => {
+onPage(() => {
   const root = document.querySelector<HTMLElement>('[data-rsvp]');
   if (!root) return;
-  teardown?.();
-  teardown = mount(root);
-});
-document.addEventListener('astro:before-swap', () => {
-  teardown?.();
-  teardown = null;
+  return mount(root);
 });
 
 const emptyDraft = (primary: string): Draft => ({

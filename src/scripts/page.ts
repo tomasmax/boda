@@ -1,5 +1,6 @@
 /*
- * Ciclo de vida de los scripts con View Transitions (ClientRouter).
+ * Ciclo de vida de los scripts. Sin ClientRouter cada navegación es una carga real (init en la carga);
+ * los eventos astro:* se mantienen por si se vuelve a activar.
  * Un módulo de script se ejecuta una sola vez; la inicialización se repite en cada
  * "astro:page-load" y la limpieza se hace antes de cada cambio de página.
  * init() devuelve una función de limpieza (o nada).

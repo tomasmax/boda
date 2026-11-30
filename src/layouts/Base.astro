@@ -6,7 +6,6 @@
  *   La serif se precarga solo en las páginas que la muestran arriba (preloadSerif, /rsvp).
  */
 import { Font } from 'astro:assets';
-import { ClientRouter } from 'astro:transitions';
 import { withBase } from '../lib/url';
 import '../styles/tokens.css';
 import '../styles/global.css';
@@ -56,7 +55,12 @@ const ogImage = new URL(withBase('og.jpg'), Astro.site);
     {preloadSerif ? <Font cssVariable="--font-serif" preload /> : <Font cssVariable="--font-serif" />}
     <Font cssVariable="--font-sans" />
 
-    <ClientRouter />
+    <style is:global>
+      /* Native cross-document view transitions: real page loads, so the browser history works as usual */
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
   </head>
   <body>
     <slot />
