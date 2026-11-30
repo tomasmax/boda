@@ -211,7 +211,8 @@ const cells = photoCells.map(polygon);
     inline-size: calc(var(--strip-visible) * 0.68);
     margin-inline: auto;
     height: auto;
-    transform: rotate(var(--tape-rot));
+    /* Raised so it grips the strip's top edge like the other tapes, without covering the photo */
+    transform: translateY(-34%) rotate(var(--tape-rot));
     z-index: 2;
   }
 
@@ -278,7 +279,7 @@ const cells = photoCells.map(polygon);
     }
 
     .tape {
-      animation: tape-stick 350ms var(--ease-out) 1000ms both;
+      animation: hero-tape-stick 350ms var(--ease-out) 1000ms both;
     }
 
     .photo-img {
@@ -331,14 +332,14 @@ const cells = photoCells.map(polygon);
     }
   }
 
-  @keyframes tape-stick {
+  @keyframes hero-tape-stick {
     from {
       opacity: 0;
-      transform: scale(1.08) rotate(-3deg);
+      transform: translateY(-34%) scale(1.08) rotate(-3deg);
     }
     to {
       opacity: 1;
-      transform: scale(1) rotate(var(--tape-rot));
+      transform: translateY(-34%) scale(1) rotate(var(--tape-rot));
     }
   }
 

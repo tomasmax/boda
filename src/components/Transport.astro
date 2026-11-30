@@ -32,7 +32,16 @@ const { route, routeTitle } = entry.data;
           {route.map((stop) => (
             <li class="route__stop">
               <span class="route__dot" aria-hidden="true" />
-              <span class="route__name">{stop.name}</span>
+              <span class="route__name">
+                {stop.url ? (
+                  <a class="route__link" href={stop.url} target="_blank" rel="noopener">
+                    {stop.name}
+                    <span class="visually-hidden"> (ver en Google Maps, se abre en una pestaña nueva)</span>
+                  </a>
+                ) : (
+                  stop.name
+                )}
+              </span>
               {stop.note && <span class="route__note">{stop.note}</span>}
             </li>
           ))}
@@ -113,6 +122,18 @@ const { route, routeTitle } = entry.data;
     font-size: var(--fs-body);
     font-weight: 500;
   }
+  .route__link {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+
+  .route__link:hover {
+    text-decoration-color: currentColor;
+  }
+
   .route__note {
     font-size: var(--fs-secondary);
     color: var(--c-ink-2);

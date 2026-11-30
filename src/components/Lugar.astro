@@ -64,6 +64,17 @@ const TAPE_WIDTHS = [200, 320];
             class="print-img"
           />
         </div>
+        <Picture
+          src={cinta}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={TAPE_WIDTHS}
+          sizes="(min-width: 900px) min(11vw, 190px), calc((100vw - 48px) * 0.21)"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="tape tape--base"
+        />
       </figure>
 
       <figure class="shot shot--sq shot--piscina">
@@ -174,7 +185,7 @@ const TAPE_WIDTHS = [200, 320];
 
   /* Foto impresa: marco marfil fino, sin sombra */
   .print {
-    padding: 7px;
+    padding: 4px;
     background: var(--c-ink);
   }
 
@@ -200,7 +211,7 @@ const TAPE_WIDTHS = [200, 320];
     inset-inline-start: 50%;
     inline-size: 44%;
     block-size: auto;
-    transform: translate(-50%, -50%) rotate(var(--tr, 0deg));
+    transform: translate(-50%, var(--ty, -58%)) rotate(var(--tr, 0deg));
     z-index: 2;
   }
 
@@ -210,6 +221,12 @@ const TAPE_WIDTHS = [200, 320];
     inset-inline-start: 0;
     inline-size: 100cqi;
     z-index: 1;
+  }
+
+  /* Aerial is wider: a shorter tape relative to its width */
+  .shot--base .tape {
+    inline-size: 24%;
+    --tr: -2deg;
   }
 
   .shot--piscina {
@@ -339,6 +356,10 @@ const TAPE_WIDTHS = [200, 320];
     .tape {
       inline-size: 44%;
     }
+
+    .shot--base .tape {
+      inline-size: 22%;
+    }
   }
 
   /* Movimiento: solo con reduced-motion: no-preference y tras la entrada en pantalla (clase .is-in).
@@ -354,11 +375,11 @@ const TAPE_WIDTHS = [200, 320];
     }
 
     .collage.is-in .tape--piscina {
-      animation: tape-stick 250ms var(--ease-out) 700ms backwards;
+      animation: lugar-tape-stick 250ms var(--ease-out) 700ms backwards;
     }
 
     .collage.is-in .tape--patio {
-      animation: tape-stick 250ms var(--ease-out) 850ms backwards;
+      animation: lugar-tape-stick 250ms var(--ease-out) 850ms backwards;
     }
   }
 
@@ -386,12 +407,12 @@ const TAPE_WIDTHS = [200, 320];
     }
   }
 
-  @keyframes tape-stick {
+  @keyframes lugar-tape-stick {
     from {
-      transform: translate(-50%, -50%) rotate(var(--tr)) scale(1.06);
+      transform: translate(-50%, var(--ty, -58%)) rotate(var(--tr)) scale(1.06);
     }
     to {
-      transform: translate(-50%, -50%) rotate(var(--tr)) scale(1);
+      transform: translate(-50%, var(--ty, -58%)) rotate(var(--tr)) scale(1);
     }
   }
 </style>

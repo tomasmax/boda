@@ -119,7 +119,9 @@ const sections = defineCollection({
 
       // 06 · Transporte
       routeTitle: z.string().optional(),
-      route: z.array(z.object({ name: z.string(), note: z.string().optional() }).strict()).default([]),
+      route: z
+        .array(z.object({ name: z.string(), note: z.string().optional(), url: z.string().optional() }).strict())
+        .default([]),
 
       // 08 · Preguntas frecuentes
       faq: z.array(faqItem).default([]),
