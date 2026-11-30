@@ -134,7 +134,7 @@ const cells = photoCells.map(polygon);
 <style>
   .hero {
     --strip-visible: clamp(15.5rem, 14rem + 6vw, 20.625rem); /* visible width of the strip: 248 → 330 px */
-    --strip-img: calc(var(--strip-visible) * 1.262); /* the image includes transparent margins */
+    --strip-img: var(--strip-visible); /* the image is cropped tight to the strip */
     --strip-rot: 0deg;
     --tape-rot: -1deg;
     --fs-greeting: clamp(1.375rem, 0.5rem + 1.8vw, 2.25rem); /* greeting: ~40 % of the names' size */
