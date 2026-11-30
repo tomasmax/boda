@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Producción sin PUBLIC_RSVP_API_URL: el cliente no tiene a dónde llamar y la página muestra "Muy pronto".
-// Los módulos leen import.meta.env al cargarse, así que cada prueba lo carga de nuevo con el entorno fijado.
+// Production without PUBLIC_RSVP_API_URL: the client has nowhere to call and the page shows "Muy pronto".
+// Modules read import.meta.env when loaded, so each test loads them again with the environment set.
 const CTX = { deadline: '2027-04-30T23:59:00+02:00' };
 
 function production(env: Record<string, string>) {

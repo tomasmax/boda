@@ -1,6 +1,6 @@
 ---
 /*
- * Monograma: "I & T" inside a double arch. Drawn as strokes, not text, so it does not depend on a font.
+ * Monogram: "I & T" inside a double arch. Drawn as strokes, not text, so it does not depend on a font.
  */
 export interface Props {
   /** Rendered height in CSS px. Default 96. */
@@ -26,7 +26,7 @@ const labelled = typeof title === 'string' && title.length > 0;
   viewBox="0 0 120 120"
   width={w}
   height={height}
-  class:list={['icon icon-monograma', className]}
+  class:list={['icon icon-monogram', className]}
   role={labelled ? 'img' : undefined}
   aria-hidden={labelled ? undefined : 'true'}
   focusable="false"

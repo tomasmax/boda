@@ -22,7 +22,7 @@ import { z } from 'astro/zod';
 
 const timelineItem = z.object({
   time: z.string(),
-  icon: z.enum(['llegada', 'ceremonia', 'banquete', 'fiesta']),
+  icon: z.enum(['arrival', 'ceremony', 'banquet', 'party']),
   title: z.string(),
   text: z.string().optional(),
 });

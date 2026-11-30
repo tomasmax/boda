@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { countdownValue, formatUnit, unitWords } from '../src/scripts/countdown-core';
 
-// La boda: 26 de junio de 2027, ceremonia a las 17:00 (Madrid, +02:00 en verano).
+// The wedding: 26 June 2027, ceremony at 17:00 (Madrid, +02:00 in summer).
 const WEDDING_DAY = '2027-06-26';
 const CEREMONY = '17:00';
 const at = (iso: string) => new Date(iso);
 
 describe('countdownValue', () => {
   it('is "normal" with more than 30 days left', () => {
-    // 2027-05-01 12:00 → 2027-06-26 17:00 = 56 días y 5 horas.
+    // 2027-05-01 12:00 → 2027-06-26 17:00 = 56 days and 5 hours.
     const v = countdownValue(at('2027-05-01T12:00:00+02:00'), WEDDING_DAY, CEREMONY);
     expect(v).toMatchObject({ state: 'normal', days: 56, hours: 5, minutes: 0, seconds: 0, showNumbers: true });
   });
@@ -44,7 +44,7 @@ describe('countdownValue', () => {
   });
 
   it('counts the calendar day in Madrid, not in UTC', () => {
-    // 2027-06-25 23:30 en UTC ya es 26 de junio en Madrid: el día de la boda empieza ahí.
+    // 2027-06-25 23:30 UTC is already 26 June in Madrid: the wedding day starts there.
     const v = countdownValue(at('2027-06-25T23:30:00Z'), WEDDING_DAY, CEREMONY);
     expect(v.state).toBe('today');
   });

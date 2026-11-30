@@ -1,32 +1,32 @@
 ---
 /*
- * Contador "Nos vemos en…": días, horas, minutos y segundos. El valor inicial se calcula aquí, en el build,
- * con la misma función que usa el cliente (src/scripts/countdown-core.ts). El script lo actualiza cada segundo.
- * Las cifras no son aria-live (los segundos no se anuncian); solo el titular lo es.
- * Estados: normal → "¡Ya casi!" (≤ 30 días) → "¡Hoy nos casamos!" (día de la boda) → "¡Gracias por venir!".
+ * "Nos vemos en…" countdown: days, hours, minutes and seconds. The initial value is computed here, at build time,
+ * with the same function the client uses (src/scripts/countdown-core.ts). The script updates it every second.
+ * The figures are not aria-live (seconds are not announced); only the heading is.
+ * States: normal → "¡Ya casi!" (≤ 30 days) → "¡Hoy nos casamos!" (wedding day) → "¡Gracias por venir!".
  */
 import { getCollection, getEntry } from 'astro:content';
 import { countdownValue, formatUnit, unitWords, type CountdownState } from '../scripts/countdown-core';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
 const hero = await getEntry('sections', '01-hero');
-if (!hero?.data.countdown) throw new Error('Falta el bloque countdown en src/content/sections/01-hero.md');
+if (!hero?.data.countdown) throw new Error('Missing el bloque countdown en src/content/sections/01-hero.md');
 const { label, soon, today, after } = hero.data.countdown;
 
-const boda = await getEntry('sections', '03-boda');
-if (!boda) throw new Error('Falta src/content/sections/03-boda.md');
-const ceremonia = boda.data.timeline.find((item) => item.icon === 'ceremonia')?.time;
-if (!ceremonia) {
-  throw new Error('Falta el paso "ceremonia" (icon: ceremonia) en la timeline de src/content/sections/03-boda.md');
+const wedding = await getEntry('sections', '03-boda');
+if (!wedding) throw new Error('Missing src/content/sections/03-boda.md');
+const ceremony = wedding.data.timeline.find((item) => item.icon === 'ceremony')?.time;
+if (!ceremony) {
+  throw new Error('Missing el paso "ceremonia" (icon: ceremony) en la timeline de src/content/sections/03-boda.md');
 }
 
-// La fecha de la boda llega como medianoche UTC; su día se lee en UTC para no desplazarlo.
+// The wedding date arrives as UTC midnight; its day is read in UTC so it does not shift.
 const weddingDay = site.data.weddingDate.toISOString().slice(0, 10);
 
 const labels: Record<CountdownState, string> = { normal: label, soon, today, after };
-const value = countdownValue(new Date(), weddingDay, ceremonia);
+const value = countdownValue(new Date(), weddingDay, ceremony);
 const words = unitWords(value);
 
 const columns = (['days', 'hours', 'minutes', 'seconds'] as const).map((key) => ({
@@ -37,12 +37,12 @@ const columns = (['days', 'hours', 'minutes', 'seconds'] as const).map((key) => 
 ---
 
 <section
-  id="cuenta"
+  id="countdown"
   class="countdown"
   data-countdown
   data-state={value.state}
   data-wedding={weddingDay}
-  data-ceremony={ceremonia}
+  data-ceremony={ceremony}
   data-labels={JSON.stringify(labels)}
 >
   <h2 class="cd-heading" aria-live="polite" data-cd-heading>
@@ -103,11 +103,11 @@ const columns = (['days', 'hours', 'minutes', 'seconds'] as const).map((key) => 
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3); /* 12 px entre cifra y unidad: deja pasar la cola de el 9 y el 7 */
+    gap: var(--space-3); /* 12 px between figure and unit: leaves room for the tails of the 9 and 7 */
     min-inline-size: 0;
   }
 
-  /* Las cifras antiguas (9, 7) bajan del módulo: line-height 1.2 deja sitio para la cola sin pisar la unidad */
+  /* Old-style figures (9, 7) descend below the baseline: line-height 1.2 leaves room for the tail without touching the unit */
   .cd-num {
     display: block;
     font-family: var(--font-serif);
@@ -142,7 +142,7 @@ const columns = (['days', 'hours', 'minutes', 'seconds'] as const).map((key) => 
     color: var(--c-ink-2);
   }
 
-  /* El filete ocupa exactamente la altura de cifra + unidad */
+  /* The rule spans exactly the height of figure + unit */
   .cd-rule {
     align-self: stretch;
     background: var(--c-line);
@@ -155,7 +155,7 @@ const columns = (['days', 'hours', 'minutes', 'seconds'] as const).map((key) => 
     pointer-events: none;
   }
 
-  /* Cuatro columnas en 375 px: cifras algo menores para que "209" quepa en su columna */
+  /* Four columns at 375 px: slightly smaller figures so "209" fits its column */
   @media (max-width: 767.98px) {
     .cd-num {
       font-size: clamp(2.25rem, 2rem + 2vw, 3rem);

@@ -2,16 +2,16 @@
 import { defineConfig, fontProviders } from 'astro/config';
 
 /*
- * Dónde vive el sitio. Por defecto, la ruta /boda de www.tomasmadariaga.com (GitHub Pages).
- * Se pueden cambiar sin tocar el código, con variables de entorno (también en el workflow de despliegue,
- * donde las variables vacías caen al valor por defecto):
+ * Where the site lives. Default: the /boda path of www.tomasmadariaga.com (GitHub Pages).
+ * It can be changed without touching the code, with environment variables (also in the deploy workflow,
+ * where empty variables fall back to the default):
  *
- *   SITE_URL=https://www.tomasmadariaga.com   BASE_PATH=/boda   (por defecto)
+ *   SITE_URL=https://www.tomasmadariaga.com   BASE_PATH=/boda   (default)
  *
- * Para mover la web al subdominio boda.irlanda.tomasmadariaga.com:
+ * To move the site to the boda.irlanda.tomasmadariaga.com subdomain:
  *   SITE_URL=https://boda.irlanda.tomasmadariaga.com   BASE_PATH=/
- *   y crear public/CNAME con una sola línea: boda.irlanda.tomasmadariaga.com
- *   (README, sección "Mover la web a su subdominio"). Sin CNAME, GitHub Pages pierde el dominio.
+ *   and create public/CNAME with a single line: boda.irlanda.tomasmadariaga.com
+ *   (README, section "Mover la web a su subdominio"). Without CNAME, GitHub Pages loses the domain.
  */
 const site = process.env.SITE_URL || 'https://www.tomasmadariaga.com';
 const base = process.env.BASE_PATH || '/boda';
@@ -20,7 +20,7 @@ const base = process.env.BASE_PATH || '/boda';
 export default defineConfig({
   site,
   base,
-  // Las URLs con y sin barra final sirven la misma página (GitHub Pages redirige según el caso).
+  // URLs with and without a trailing slash serve the same page (GitHub Pages redirects depending on the case).
   trailingSlash: 'ignore',
   fonts: [
     {

@@ -1,8 +1,8 @@
 /*
- * Contador del cliente. Actualiza las cifras cada segundo.
- * - Solo cambia el titular cuando cambia el estado. Las cifras NO son aria-live: los segundos no se anuncian.
- * - Solo ruedan los dígitos que cambian (con 58 → 59 rueda el 9, no el 5). Con reduced-motion el cambio es instantáneo.
- * - Se detiene mientras la pestaña está oculta y se reanuda al volver. La limpieza la hace onPage (antes de cada cambio de página).
+ * Client-side countdown. Updates the figures every second.
+ * - Only the heading changes when the state changes. The figures are NOT aria-live: seconds are not announced.
+ * - Only the digits that change roll (58 → 59 rolls the 9, not the 5). With reduced-motion the change is instant.
+ * - Stops while the tab is hidden and resumes when it is back. onPage does the cleanup (before each page change).
  */
 import { onPage } from './page';
 import { countdownValue, formatUnit, unitWords, type CountdownState } from './countdown-core';
@@ -14,7 +14,7 @@ const ROLL_MS = 380;
 type Key = 'days' | 'hours' | 'minutes' | 'seconds';
 const KEYS: Key[] = ['days', 'hours', 'minutes', 'seconds'];
 
-/** Un dígito: un span con su valor. El fantasma (cd-ghost) solo existe durante el fundido. */
+/** One digit: a span with its value. The ghost (cd-ghost) only exists during the fade. */
 function makeDigit(ch: string): HTMLElement {
   const digit = document.createElement('span');
   digit.className = 'cd-digit';
@@ -26,13 +26,13 @@ function makeDigit(ch: string): HTMLElement {
 }
 
 /**
- * Cambia un dígito con un pequeño rodillo: el antiguo sube y se apaga, el nuevo entra desde abajo.
- * Cada dígito tiene ancho fijo (CSS), así que ambos ocupan exactamente el mismo hueco.
+ * Changes a digit with a small roll: the old one moves up and fades out, the new one enters from below.
+ * Each digit has a fixed width (CSS), so both occupy exactly the same slot.
  */
 function setDigit(digit: HTMLElement, ch: string) {
   const value = digit.querySelector<HTMLElement>(':scope > .cd-val:not(.cd-ghost)');
   if (!value || value.textContent === ch) return;
-  // Si llega un tick con un rodillo aún en marcha, se retira el fantasma anterior.
+  // If a tick arrives while a roll is still running, the previous ghost is removed.
   digit.querySelectorAll('.cd-ghost').forEach((g) => g.remove());
   if (reduceMotion.matches || typeof value.animate !== 'function') {
     value.textContent = ch;
@@ -61,7 +61,7 @@ function setDigit(digit: HTMLElement, ch: string) {
   out.onfinish = () => ghost.remove();
 }
 
-/** Escribe el número: cambia solo los dígitos que cambian; si cambia la cantidad de dígitos, lo rehace. */
+/** Writes the number: only changes the digits that differ; if the digit count changes, rebuilds them. */
 function setNumber(el: HTMLElement, text: string) {
   const digits = Array.from(el.querySelectorAll<HTMLElement>(':scope > .cd-digit'));
   if (digits.length !== text.length) {

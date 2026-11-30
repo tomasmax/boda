@@ -1,6 +1,6 @@
 /*
- * Convierte texto con **negrita** en HTML seguro para respuestas de la FAQ y textos cortos.
- * Escapa primero todo el HTML, así que el contenido de src/content nunca inyecta marcado.
+ * Converts **bold** text into safe HTML for FAQ answers and short texts.
+ * Escapes all HTML first, so content from src/content never injects markup.
  */
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

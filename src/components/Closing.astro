@@ -1,40 +1,40 @@
 ---
 /*
- * Cierre (id="contacto"): una sola <footer> (contentinfo) que une "¿Alguna duda?" (10-contacto.md)
- * con el final de la web, como la última página de un álbum. Sustituye a Contact y Footer.
- * Tira de fotomatón a la inversa de la portada (+6°) con la cinta encima; "I & T" en script;
- * "Nos vemos el 26 de junio" y el lugar, todo desde site.md. Sin enlaces a la página privada.
+ * Closing (id="contacto"): a single <footer> (contentinfo) that joins "¿Alguna duda?" (10-contacto.md)
+ * with the end of the site, like the last page of an album. Replaces the old Contact and Footer components.
+ * Photobooth strip mirroring the cover (+6°) with the tape on top; "I & T" in script;
+ * "Nos vemos el 26 de junio" and the place, all from site.md. No links to the private page.
  */
 import { getEntry, render } from 'astro:content';
 import { Picture } from 'astro:assets';
-import fotomaton from '../assets/hero-fotomaton.png';
-import cinta from '../assets/hero-cinta.png';
+import photobooth from '../assets/hero-photobooth.png';
+import tape from '../assets/hero-tape.png';
 
 const site = await getEntry('site', 'site');
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
 const contact = await getEntry('sections', '10-contacto');
-if (!contact) throw new Error('Falta src/content/sections/10-contacto.md');
+if (!contact) throw new Error('Missing src/content/sections/10-contacto.md');
 const { Content } = await render(contact);
 const headline = contact.data.headline ?? contact.data.title;
 
-// "26 de junio": la fecha se guarda a medianoche UTC; en Madrid cae el mismo día.
+// "26 de junio": the date is stored at UTC midnight; in Madrid it falls on the same day.
 const weddingDay = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'long',
   timeZone: 'Europe/Madrid',
 }).format(site.data.weddingDate);
 
-// "Irlanda & Tomas" → "I & T", igual que el monograma de la navegación.
+// "Irlanda & Tomas" → "I & T", same as the navigation monogram.
 const monogram = site.data.coupleNames
   .split('&')
   .map((name) => name.trim().charAt(0).toUpperCase())
   .join(' & ');
 ---
 
-<footer id="contacto" class="closing" aria-labelledby="contacto-titulo">
+<footer id="contacto" class="closing" aria-labelledby="contacto-title">
   <div class="closing__contact">
-    <h2 id="contacto-titulo" class="closing__title">
+    <h2 id="contacto-title" class="closing__title">
       {headline}
     </h2>
     <div class="closing__prose">
@@ -45,7 +45,7 @@ const monogram = site.data.coupleNames
   <div class="closing__final">
     <div class="closing__strip">
       <Picture
-        src={fotomaton}
+        src={photobooth}
         formats={['avif', 'webp']}
         fallbackFormat="webp"
         widths={[300, 450]}
@@ -55,7 +55,7 @@ const monogram = site.data.coupleNames
         class="closing__photo"
       />
       <Picture
-        src={cinta}
+        src={tape}
         formats={['avif', 'webp']}
         fallbackFormat="webp"
         widths={[300]}
@@ -120,7 +120,7 @@ const monogram = site.data.coupleNames
     margin-block-start: clamp(4rem, 3rem + 5vw, 7rem);
   }
 
-  /* Tira a 200 px en escritorio y 150 px en móvil (la de la portada es de 330 px). Gira a la inversa: +6° */
+  /* Strip at 200 px on desktop and 150 px on mobile (the cover's is 330 px). Rotated the other way: +6° */
   .closing__strip {
     position: relative;
     inline-size: 150px;
@@ -139,7 +139,7 @@ const monogram = site.data.coupleNames
     block-size: auto;
   }
 
-  /* Cinta encima de la tira: sobre el borde superior, con un giro propio */
+  /* Tape on top of the strip: over the top edge, with its own rotation */
   .closing__tape {
     position: absolute;
     inset-block-start: -4%;
@@ -151,8 +151,8 @@ const monogram = site.data.coupleNames
     z-index: 1;
   }
 
-  /* Un único movimiento: la tira se asienta al entrar en pantalla (solo transform).
-     Sin soporte de view() o con reduced-motion, queda en su posición final. */
+  /* A single movement: the strip settles when it enters the screen (transform only).
+     Without view() support or with reduced-motion, it stays at its final position. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       .closing__strip {
@@ -172,7 +172,7 @@ const monogram = site.data.coupleNames
     }
   }
 
-  /* El swash de la T de Pinyon sobresale de su caja: se compensa a la derecha para que la tinta quede centrada */
+  /* The swash of Pinyon's T overhangs its box: it is compensated on the right so the ink looks centred */
   .closing__mono {
     margin: 0;
     font-family: var(--font-script);

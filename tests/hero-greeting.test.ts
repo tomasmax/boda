@@ -17,7 +17,7 @@ const INVITATION: Invitation = {
   weekend: true,
 };
 
-/** Storage en memoria con la misma forma que sessionStorage. */
+/** In-memory storage with the same shape as sessionStorage. */
 function memoryStore(): KeyValueStore & { map: Map<string, string> } {
   const map = new Map<string, string>();
   return {

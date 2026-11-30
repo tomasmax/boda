@@ -1,14 +1,13 @@
 ---
 # -----------------------------------------------------------------------------
-# Contenido privado del fin de semana (viernes y domingo).
-# ATENCIÓN: este archivo está en el repositorio público, pero la página no
-# está enlazada desde ningún sitio. No añadas aquí datos personales de los
-# invitados.
-# Cómo editar:
-# - intro: aviso que aparece arriba de la página.
-# - friday / sunday: título, subtítulo, hora, lugar, dress code (opcional) y texto.
-#   sunday además tiene plan: la lista corta de actividades.
-# - El texto de abajo (después del segundo ---) no se usa en esta página.
+# Private weekend content (Friday and Sunday).
+# WARNING: this file is in the public repository, but the page is not
+# linked from anywhere. Do not add guests' personal data here.
+# How to edit:
+# - intro: notice shown at the top of the page.
+# - friday / sunday: title, subtitle, time, place, dress code (optional) and text.
+#   sunday also has plan: the short list of activities.
+# - The text below (after the second ---) is not used on this page.
 # -----------------------------------------------------------------------------
 intro: "Esta sección solo aparecerá para los invitados incluidos en los planes del fin de semana."
 friday:

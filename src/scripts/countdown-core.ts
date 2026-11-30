@@ -1,9 +1,9 @@
 /*
- * Lógica del contador, compartida por el render en build (servidor) y por el script del cliente.
- * Sin DOM: solo funciones puras, así el valor inicial y el de cada actualización coinciden.
+ * Countdown logic, shared by the build-time render (server) and the client script.
+ * No DOM: pure functions only, so the initial value and every update match.
  *
- * Zona horaria: la boda es en Madrid. Las comparaciones de día se hacen con el calendario de Madrid.
- * La hora de la ceremonia usa el desfase +02:00 (horario de verano, válido para junio).
+ * Time zone: the wedding is in Madrid. Day comparisons use the Madrid calendar.
+ * The ceremony time uses the +02:00 offset (summer time, valid for June).
  */
 
 export type CountdownState = 'normal' | 'soon' | 'today' | 'after';
@@ -14,7 +14,7 @@ export interface CountdownValue {
   hours: number;
   minutes: number;
   seconds: number;
-  /** false cuando ya no queda tiempo que mostrar (después de la ceremonia o días después). */
+  /** false when there is no time left to show (after the ceremony or days later). */
   showNumbers: boolean;
 }
 
@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const SECOND_MS = 1000;
-/** A partir de cuántos días (incluido) cambia el titular a "¡Ya casi!". */
+/** From how many days (inclusive) the heading switches to "¡Ya casi!". */
 export const SOON_DAYS = 30;
 
 const dayFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -33,12 +33,12 @@ const dayFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/** Fecha del calendario de Madrid como AAAA-MM-DD. */
+/** Madrid calendar date as YYYY-MM-DD. */
 export function madridDay(date: Date): string {
   return dayFormatter.format(date);
 }
 
-/** Instante de la ceremonia (Madrid) como milisegundos desde la época. */
+/** Ceremony instant (Madrid) as milliseconds since the epoch. */
 export function ceremonyInstant(weddingDay: string, ceremonyTime: string): number {
   return Date.parse(`${weddingDay}T${ceremonyTime}:00+02:00`);
 }
@@ -76,14 +76,14 @@ export function countdownValue(now: Date, weddingDay: string, ceremonyTime: stri
 }
 
 /**
- * Texto de cada cifra. Horas, minutos y segundos siempre con dos dígitos ("05"),
- * para que el número no cambie de longitud (y no salte) al pasar de 10 a 9.
+ * Text of each figure. Hours, minutes and seconds always use two digits ("05"),
+ * so the number does not change length (and jump) when going from 10 to 9.
  */
 export function formatUnit(key: 'days' | 'hours' | 'minutes' | 'seconds', n: number): string {
   return key === 'days' ? String(n) : String(n).padStart(2, '0');
 }
 
-/** Palabra de cada unidad según su cantidad: "1 día", "2 días", "1 hora", "20 horas"… */
+/** Unit word for each quantity (singular for 1, plural otherwise), e.g. "1 día", "2 días", "1 hora", "20 horas". */
 export function unitWords(v: Pick<CountdownValue, 'days' | 'hours' | 'minutes' | 'seconds'>) {
   const word = (n: number, one: string, many: string) => (n === 1 ? one : many);
   return {

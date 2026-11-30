@@ -1,9 +1,9 @@
 ---
 /*
- * Plantilla base de todas las páginas.
- * - noindex/nofollow en cada página: es la protección real, robots.txt es solo una cortesía.
- * - Fuentes con la API nativa de Astro: la script se precarga porque sale en el primer pantallazo.
- *   La serif se precarga solo en las páginas que la muestran arriba (preloadSerif, /rsvp).
+ * Base template for all pages.
+ * - noindex/nofollow on every page: that is the real protection, robots.txt is only a courtesy.
+ * - Fonts with Astro's native API: the script is preloaded because it appears in the first screen.
+ *   The serif is only preloaded on the pages that show it at the top (preloadSerif, /rsvp).
  */
 import { Font } from 'astro:assets';
 import { withBase } from '../lib/url';
@@ -13,7 +13,7 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
-  /** Precarga la serif solo donde se ve en el primer pantallazo (la página RSVP). */
+  /** Preloads the serif only where it is visible in the first screen (the RSVP page). */
   preloadSerif?: boolean;
 }
 
@@ -23,7 +23,7 @@ const {
   preloadSerif = false,
 } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
-// La imagen de Open Graph debe ser una URL absoluta: los buscadores y los chats no la resuelven sin dominio.
+// The Open Graph image must be an absolute URL: search engines and chat apps cannot resolve it without a domain.
 const ogImage = new URL(withBase('og.jpg'), Astro.site);
 ---
 

@@ -12,7 +12,7 @@ export default [
   ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs.recommended,
   {
-    // El código es mixto: componentes y scripts de cliente (navegador) y configuración y tests (Node).
+    // The code is mixed: components and client scripts (browser), and config and tests (Node).
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },

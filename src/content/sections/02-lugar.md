@@ -1,11 +1,11 @@
 ---
 # -----------------------------------------------------------------------------
-# 02 · Lugar y fecha.
-# Cómo editar:
-# - placeName: nombre del lugar bajo LUGAR. Es a la vez el enlace a la ubicación.
-# - mapsUrl: enlace de Google Maps a Casa Miralles (https://...). Se abre en una pestaña nueva.
-# - parking: nota corta sobre el aparcamiento (opcional; se muestra en letra pequeña).
-# - El texto de abajo (después del segundo ---) es la descripción del lugar.
+# 02 · Venue and date.
+# How to edit:
+# - placeName: name of the venue shown under LUGAR. It is also the link to the location.
+# - mapsUrl: Google Maps link to Casa Miralles (https://...). Opens in a new tab.
+# - parking: short note about parking (optional; shown in small print).
+# - The text below (after the second ---) is the description of the venue.
 # -----------------------------------------------------------------------------
 title: "Lugar & fecha"
 align: left

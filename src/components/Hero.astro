@@ -1,32 +1,32 @@
 ---
 /*
- * Portada: nombres, tira de fotomatón con cinta, fecha y lugar, y la intro.
- * Secuencia de entrada (solo con reduced-motion: no-preference; si no, es el estado final):
- *   0,0 s  los nombres se escriben de izquierda a derecha (clip-path)
- *   0,3 s  la tira se asienta (solo rotación y desplazamiento, 0,7 s)
- *   1,0 s  la cinta se pega (escala y opacidad)
- *   1,0 s  las seis fotos se revelan una a una (velo marfil de 0,55 que se funde, 120 ms de desfase)
- * Todo termina antes de 2,2 s.
+ * Cover: names, photobooth strip with tape, date and place, and the intro.
+ * Entry sequence (only with reduced-motion: no-preference; otherwise it is the final state):
+ *   0.0 s  the names are written from left to right (clip-path)
+ *   0.3 s  the strip settles (rotation and translation only, 0.7 s)
+ *   1.0 s  the tape sticks (scale and opacity)
+ *   1.0 s  the six photos are revealed one by one (ivory veil of 0.55 that fades, 120 ms offset)
+ * Everything ends before 2.2 s.
  */
 import { Picture } from 'astro:assets';
 import { getCollection, getEntry, render } from 'astro:content';
-import fotomaton from '../assets/hero-fotomaton.png';
-import cinta from '../assets/hero-cinta.png';
+import photobooth from '../assets/hero-photobooth.png';
+import tape from '../assets/hero-tape.png';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
 const hero = await getEntry('sections', '01-hero');
-if (!hero?.data.hero) throw new Error('Falta el bloque hero en src/content/sections/01-hero.md');
+if (!hero?.data.hero) throw new Error('Missing el bloque hero en src/content/sections/01-hero.md');
 const { Content } = await render(hero);
 const { statement, dateDisplay, region } = hero.data.hero;
-// Fecha límite en ISO para el cliente de la API (la usa el mock para aplicar el plazo).
+// Deadline in ISO for the API client (the mock uses it to apply the deadline).
 const deadline = site.data.rsvpDeadline.toISOString();
 
 /*
- * Las seis fotos del fotomatón dentro de la imagen original (1170 × 1345 px), en orden de revelado.
- * Cada polígono va en píxeles de la imagen; aquí se convierte a porcentaje para que escale con ella.
- * Orden: primera fila (izquierda, derecha), segunda, tercera.
+ * The six photobooth frames inside the original image (1170 × 1345 px), in reveal order.
+ * Each polygon is in image pixels; here it is converted to percentages so it scales with the image.
+ * Order: first row (left, right), second, third.
  */
 const IMG_W = 1170;
 const IMG_H = 1345;
@@ -74,9 +74,9 @@ const cells = photoCells.map(polygon);
 ---
 
 <section id="inicio" class="hero" data-hero>
-  <!-- data-astro-rerun: sin él, Astro da por ejecutado el script al navegar (mismo texto) y no vuelve a fijar data-guest. -->
+  <!-- data-astro-rerun: without it, Astro treats the script as already run when navigating (same text) and never sets data-guest again. -->
   <script is:inline data-astro-rerun>
-    // Antes del primer pintado: con ?c= (enlace personal) reserva el hueco del saludo. Mismo criterio que readGuestCode.
+    // Before the first paint: with ?c= (personal link) it reserves the greeting slot. Same rule as readGuestCode.
     (function () {
       const c = new URLSearchParams(location.search).get('c');
       document.documentElement.toggleAttribute('data-guest', !!c && /^[A-Za-z0-9_-]{1,40}$/.test(c.trim()));
@@ -94,7 +94,7 @@ const cells = photoCells.map(polygon);
       <div class="strip">
         <div class="photo">
           <Picture
-            src={fotomaton}
+            src={photobooth}
             formats={['avif', 'webp']}
             widths={[400, 660, 990]}
             sizes="(min-width: 768px) 416px, 62vw"
@@ -109,7 +109,7 @@ const cells = photoCells.map(polygon);
         </div>
       </div>
       <Picture
-        src={cinta}
+        src={tape}
         formats={['avif', 'webp']}
         widths={[450, 800]}
         sizes="(min-width: 768px) 215px, 45vw"
@@ -133,11 +133,11 @@ const cells = photoCells.map(polygon);
 
 <style>
   .hero {
-    --strip-visible: clamp(15.5rem, 14rem + 6vw, 20.625rem); /* lo que se ve de la tira: 248 → 330 px */
-    --strip-img: calc(var(--strip-visible) * 1.262); /* la imagen incluye márgenes transparentes */
+    --strip-visible: clamp(15.5rem, 14rem + 6vw, 20.625rem); /* visible width of the strip: 248 → 330 px */
+    --strip-img: calc(var(--strip-visible) * 1.262); /* the image includes transparent margins */
     --strip-rot: 0deg;
     --tape-rot: -1deg;
-    --fs-greeting: clamp(1.375rem, 0.5rem + 1.8vw, 2.25rem); /* saludo: ~40 % del tamaño de los nombres */
+    --fs-greeting: clamp(1.375rem, 0.5rem + 1.8vw, 2.25rem); /* greeting: ~40 % of the names' size */
 
     padding-inline: var(--gutter);
     padding-block-start: clamp(3.5rem, 2rem + 6vw, 7rem);
@@ -156,8 +156,8 @@ const cells = photoCells.map(polygon);
   }
 
   /*
-   * Saludo del enlace personal. Sin ?c= no ocupa sitio (párrafo vacío, sin márgenes).
-   * Con ?c= (html[data-guest]) reserva la línea desde el primer pintado; si no hay saludo, el hueco se quita.
+   * Greeting for the personal link. Without ?c= it takes no space (empty paragraph, no margins).
+   * With ?c= (html[data-guest]) it reserves the line from the first paint; if there is no greeting, the gap is removed.
    */
   .greeting {
     font-family: var(--font-script);
@@ -169,21 +169,21 @@ const cells = photoCells.map(polygon);
 
   html[data-guest] .greeting {
     min-block-size: calc(var(--fs-greeting) * 1.2 + var(--space-5));
-    padding-block-end: var(--space-5); /* aire para las florituras de la script antes de los nombres */
+    padding-block-end: var(--space-5); /* room for the script flourishes before the names */
   }
 
-  /* Envoltorio de la tira y la cinta: aquí va el balanceo con el puntero (hero-tilt.ts), no en la tira */
+  /* Wrapper for the strip and the tape: the pointer sway goes here (hero-tilt.ts), not on the strip */
   .sway {
     position: relative;
     transform-origin: 50% 0;
   }
 
-  /* Tira y cinta comparten un mismo bloque de la anchura de la imagen */
+  /* Strip and tape share one block the width of the image */
   .stage {
     position: relative;
     inline-size: var(--strip-img);
     margin-inline: auto;
-    margin-block: clamp(2.25rem, 1.5rem + 3vw, 3.5rem) var(--space-5); /* 24 px hasta la fecha */
+    margin-block: clamp(2.25rem, 1.5rem + 3vw, 3.5rem) var(--space-5); /* 24 px down to the date */
   }
 
   .strip {
@@ -199,7 +199,7 @@ const cells = photoCells.map(polygon);
     block-size: auto;
   }
 
-  /* Velos de revelado: solo existen con movimiento permitido; si no, la foto se ve entera */
+  /* Reveal veils: only exist when motion is allowed; otherwise the photo shows whole */
   .cell {
     display: none;
   }
@@ -231,7 +231,7 @@ const cells = photoCells.map(polygon);
     font-variant-numeric: tabular-nums;
   }
 
-  /* 24 px de caja entre la fecha y el lugar (~20 px visibles): la "C" de la script sube por encima de su caja */
+  /* 24 px box between the date and the place (~20 px visible): the script "C" rises above its box */
   .place {
     margin-block-start: var(--space-5);
     font-family: var(--font-script);

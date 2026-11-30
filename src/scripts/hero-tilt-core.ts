@@ -1,24 +1,24 @@
 /*
- * Balanceo de la tira del fotomatón con el puntero. Funciones puras, sin DOM: se prueban en Node.
- * La tira cuelga de su cinta: gira alrededor del punto superior central, como mucho 2° y 4 px.
+ * Sway of the photo-booth strip following the pointer. Pure functions, no DOM: tested in Node.
+ * The strip hangs from its ribbon: it rotates around the top centre point, by at most 2° and 4 px.
  */
 
 export const TILT_MAX_DEG = 2;
 export const TILT_MAX_PX = 4;
-/** Fin de la intro (nombres, tira, cinta y fotos). El balanceo empieza después. */
+/** End of the intro (names, strip, ribbon and photos). The sway starts after this. */
 export const INTRO_MS = 2200;
 
-/** Fracción del camino que se recorre por fotograma de 60 fps. */
+/** Fraction of the remaining distance covered per 60 fps frame. */
 const RATE_PER_FRAME = 0.12;
-/** Por debajo de esta diferencia se considera llegado (grados o píxeles). */
+/** Below this difference the value counts as arrived (degrees or pixels). */
 const SETTLED_EPS = 0.01;
-/** Un salto grande (pestaña en segundo plano) no debe dar un tirón: se limita el tiempo por paso. */
+/** A large jump (background tab) must not cause a jerk: the time per step is capped. */
 const MAX_STEP_MS = 100;
 
 export interface Tilt {
-  /** Grados sumados a la rotación de reposo. */
+  /** Degrees added to the resting rotation. */
   deg: number;
-  /** Desplazamiento horizontal en píxeles. */
+  /** Horizontal offset in pixels. */
   px: number;
 }
 
@@ -27,9 +27,9 @@ export const REST: Tilt = { deg: 0, px: 0 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * Posición del puntero → inclinación. El centro de la ventana es reposo; los bordes, el máximo.
- * La parte inferior de la tira se acerca al puntero: una rotación negativa (antihoraria) la empuja a la derecha.
- * `|| 0` evita devolver -0 cuando el puntero está justo en el centro.
+ * Pointer position → tilt. The window centre is rest; the edges are the maximum.
+ * The bottom of the strip moves toward the pointer: a negative (counter-clockwise) rotation pushes it right.
+ * `|| 0` avoids returning -0 when the pointer is exactly at the centre.
  */
 export function pointerToTilt(clientX: number, viewportWidth: number): Tilt {
   if (!Number.isFinite(clientX) || !(viewportWidth > 0)) return REST;
@@ -37,7 +37,7 @@ export function pointerToTilt(clientX: number, viewportWidth: number): Tilt {
   return { deg: -nx * TILT_MAX_DEG || 0, px: nx * TILT_MAX_PX || 0 };
 }
 
-/** Acerca `current` a `target` un paso de `dtMs` milisegundos. Independiente de los fotogramas por segundo. */
+/** Moves `current` toward `target` by one step of `dtMs` milliseconds. Independent of the frame rate. */
 export function approach(current: number, target: number, dtMs: number): number {
   const dt = clamp(dtMs, 0, MAX_STEP_MS);
   const k = 1 - Math.pow(1 - RATE_PER_FRAME, dt / (1000 / 60));

@@ -1,5 +1,5 @@
 /**
- * RSVP boda Irlanda & Tomás: Google Apps Script web app (runtime V8).
+ * RSVP for the Irlanda & Tomás wedding: Google Apps Script web app (runtime V8).
  *
  * Container-bound script: lives inside the Google Sheet (Extensions → Apps Script)
  * and uses SpreadsheetApp.getActiveSpreadsheet(). Contract: docs/rsvp-api.md.
@@ -167,13 +167,13 @@ function colMap_(headerRow) {
 
 function need_(map, names) {
   names.forEach(function (n) {
-    if (map[n] === undefined) throw new Error('Falta la columna "' + n + '"');
+    if (map[n] === undefined) throw new Error('Missing column "' + n + '"');
   });
 }
 
 function table_(name) {
   var sh = sheet_(name);
-  if (!sh) throw new Error('Falta la pestaña ' + name);
+  if (!sh) throw new Error('Missing tab ' + name);
   var all = sh.getDataRange().getValues();
   return { sheet: sh, all: all, map: colMap_(all[0] || []), rows: all.slice(1) };
 }
@@ -353,13 +353,13 @@ function writeResponse_(code, inv, data) {
     if (v + 1 > version) version = v + 1;
   });
 
-  var fecha = Utilities.formatDate(now, TZ, 'dd/MM/yyyy HH:mm');
+  var dateText = Utilities.formatDate(now, TZ, 'dd/MM/yyyy HH:mm');
   var savedAt = formatIso_(now);
   var people = data.attending ? data.people : [{}];
   var width = Math.max(t.all[0].length, RESP_HEADERS.length);
   var out = people.map(function (p) {
     var vals = {
-      fecha: fecha,
+      fecha: dateText,
       codigo: code,
       nombre_invitacion: cell_(inv.name),
       version: version,
@@ -410,7 +410,7 @@ function notify_(code, inv, data, version, savedAt) {
     var to = recipients_();
     if (!to.length) return;
     if (MailApp.getRemainingDailyQuota() < to.length) {
-      console.error('notify: sin cuota de email');
+      console.error('notify: no email quota left');
       return;
     }
     var n = data.people.length;
@@ -475,10 +475,10 @@ function notify_(code, inv, data, version, savedAt) {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Boda')
-    .addItem('Generar códigos', 'generarCodigos')
-    .addItem('Rellenar enlaces', 'rellenarEnlaces')
+    .addItem('Generar códigos', 'generateCodes')
+    .addItem('Rellenar enlaces', 'fillLinks')
     .addItem('Configurar hoja', 'setup')
-    .addItem('Probar email', 'probarEmail')
+    .addItem('Probar email', 'testEmail')
     .addToUi();
 }
 
@@ -490,8 +490,8 @@ function randomCode_() {
   return s;
 }
 
-// Fills codigo for rows that have a nombre_invitacion but no code yet. Unique across the sheet.
-function generarCodigos() {
+// Fills the codigo column for rows that have a nombre_invitacion but no code yet. Unique across the sheet.
+function generateCodes() {
   var t = table_(SHEET_INV);
   need_(t.map, ['codigo', 'nombre_invitacion']);
   var used = Object.create(null);
@@ -511,8 +511,8 @@ function generarCodigos() {
   SpreadsheetApp.getUi().alert(changed + ' códigos generados.');
 }
 
-// Writes enlace as a formula: SITE + /rsvp?c= + the codigo cell of the same row.
-function rellenarEnlaces() {
+// Writes the enlace column as a formula: SITE + /rsvp?c= + the codigo cell of the same row.
+function fillLinks() {
   var t = table_(SHEET_INV);
   need_(t.map, ['codigo', 'enlace']);
   var codeCol = colLetter_(t.map.codigo);
@@ -575,13 +575,13 @@ function setup() {
   // estado: "respondida" when the code has a vigente row with asiste sí/no, else "pendiente".
   var codeCol = colLetter_(im.codigo);
   var respCode = 'Respuestas!' + absRange_(rm.codigo);
-  var respVig = 'Respuestas!' + absRange_(rm.vigente);
-  var estadoFormulas = [];
+  var respCurrent = 'Respuestas!' + absRange_(rm.vigente);
+  var statusFormulas = [];
   for (var r = 2; r <= MAX_ROWS; r++) {
-    estadoFormulas.push(['=IF(' + codeCol + r + '="","",IF(COUNTIFS(' + respCode + ',' + codeCol + r +
-      ',' + respVig + ',"sí")>0,"respondida","pendiente"))']);
+    statusFormulas.push(['=IF(' + codeCol + r + '="","",IF(COUNTIFS(' + respCode + ',' + codeCol + r +
+      ',' + respCurrent + ',"sí")>0,"respondida","pendiente"))']);
   }
-  inv.getRange(2, im.estado + 1, MAX_ROWS - 1, 1).setFormulas(estadoFormulas);
+  inv.getRange(2, im.estado + 1, MAX_ROWS - 1, 1).setFormulas(statusFormulas);
 
   writeResumen_(sum, headerMap_(inv), rm);
   SpreadsheetApp.getUi().alert('Hoja configurada.');
@@ -608,9 +608,9 @@ function writeResumen_(sum, im, rm) {
   var I = function (name) { return 'Invitaciones!' + absRange_(im[name]); };
   var R = function (name) { return 'Respuestas!' + absRange_(rm[name]); };
   // COUNTIFS criteria pairs: people attending in the current (vigente) version.
-  var ASI = R('asiste') + ',"sí",' + R('vigente') + ',"sí"';
+  var ATTENDING = R('asiste') + ',"sí",' + R('vigente') + ',"sí"';
   // FILTER condition: current version only.
-  var VIG = R('vigente') + '="sí"';
+  var CURRENT = R('vigente') + '="sí"';
   var ifEmpty = function (f) { return '=IFERROR(' + f + ',"—")'; }; // FILTER with no matches is #N/A
 
   sum.clear();
@@ -618,13 +618,13 @@ function writeResumen_(sum, im, rm) {
     ['Invitaciones totales', '=COUNTA(' + I('codigo') + ')'],
     ['Invitaciones respondidas', '=COUNTIF(' + I('estado') + ',"respondida")'],
     ['Invitaciones pendientes', '=COUNTIF(' + I('estado') + ',"pendiente")'],
-    ['Personas que asisten', '=COUNTIFS(' + ASI + ')'],
-    ['Menú adulto', '=COUNTIFS(' + R('menu') + ',"adulto",' + ASI + ')'],
-    ['Menú infantil', '=COUNTIFS(' + R('menu') + ',"infantil",' + ASI + ')'],
-    ['Menú vegetariano', '=COUNTIFS(' + R('menu') + ',"vegetariano",' + ASI + ')'],
-    ['Transporte ida (personas)', '=COUNTIFS(' + R('transporte') + ',"ida",' + ASI + ')'],
-    ['Transporte vuelta (personas)', '=COUNTIFS(' + R('transporte') + ',"vuelta",' + ASI + ')'],
-    ['Transporte ambos (personas)', '=COUNTIFS(' + R('transporte') + ',"ambos",' + ASI + ')'],
+    ['Personas que asisten', '=COUNTIFS(' + ATTENDING + ')'],
+    ['Menú adulto', '=COUNTIFS(' + R('menu') + ',"adulto",' + ATTENDING + ')'],
+    ['Menú infantil', '=COUNTIFS(' + R('menu') + ',"infantil",' + ATTENDING + ')'],
+    ['Menú vegetariano', '=COUNTIFS(' + R('menu') + ',"vegetariano",' + ATTENDING + ')'],
+    ['Transporte ida (personas)', '=COUNTIFS(' + R('transporte') + ',"ida",' + ATTENDING + ')'],
+    ['Transporte vuelta (personas)', '=COUNTIFS(' + R('transporte') + ',"vuelta",' + ATTENDING + ')'],
+    ['Transporte ambos (personas)', '=COUNTIFS(' + R('transporte') + ',"ambos",' + ATTENDING + ')'],
     ['Días hasta la fecha límite', '=MAX(0,' + deadlineFormula_() + '-TODAY())']
   ];
   sum.getRange(1, 1, 1, 2).setValues([['Concepto', 'Valor']]);
@@ -632,15 +632,15 @@ function writeResumen_(sum, im, rm) {
 
   sum.getRange(1, 4, 1, 3).setValues([['Alergias (personas)', 'Canciones', 'Invitaciones pendientes']]);
   sum.getRange(2, 4).setFormula(ifEmpty('FILTER(' + R('nombre_completo') + '&": "&' + R('alergias') + ',' +
-    R('alergias') + '<>"",' + VIG + ')'));
-  sum.getRange(2, 5).setFormula(ifEmpty('UNIQUE(FILTER(' + R('cancion') + ',' + R('cancion') + '<>"",' + VIG + '))'));
+    R('alergias') + '<>"",' + CURRENT + ')'));
+  sum.getRange(2, 5).setFormula(ifEmpty('UNIQUE(FILTER(' + R('cancion') + ',' + R('cancion') + '<>"",' + CURRENT + '))'));
   sum.getRange(2, 6).setFormula(ifEmpty('FILTER(' + I('codigo') + '&" · "&' + I('nombre_invitacion') + ',' +
     I('estado') + '="pendiente")'));
   sum.getRange(1, 1, 1, 6).setFontWeight('bold');
 }
 
 // Sends a test email to NOTIFY_TO. Surfaces errors (unlike the RSVP notification).
-function probarEmail() {
+function testEmail() {
   var ui = SpreadsheetApp.getUi();
   var to = recipients_();
   if (!to.length) {

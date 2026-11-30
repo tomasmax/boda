@@ -1,12 +1,12 @@
 ---
 # -----------------------------------------------------------------------------
-# 01 · Hero e inicio + cuenta atrás.
-# Cómo editar:
-# - Los campos de arriba (entre --- y ---) son datos: cambia solo lo que hay
-#   entre comillas. No borres las claves (las palabras antes de los dos puntos).
-# - El texto de abajo (después del segundo ---) es prosa: párrafos sueltos,
-#   separados por una línea en blanco. Es la entradilla bajo "Nos casamos.".
-# - Los nombres de la pareja salen de src/content/site/site.md.
+# 01 · Hero and home + countdown.
+# How to edit:
+# - The fields above (between --- and ---) are data: change only what is
+#   between quotes. Do not delete the keys (the words before the colons).
+# - The text below (after the second ---) is prose: separate paragraphs,
+#   split by a blank line. It is the lead paragraph under "Nos casamos.".
+# - The couple's names come from src/content/site/site.md.
 # -----------------------------------------------------------------------------
 title: "Inicio"
 align: center

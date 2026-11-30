@@ -1,8 +1,8 @@
 ---
 /*
- * Confirmación de asistencia (/rsvp?c=CODIGO). La lógica vive en
- * src/scripts/rsvp.ts y el marcado del flujo en components/rsvp/RsvpApp.astro.
- * La fecha límite sale de site.md (rsvpDeadline) y se pasa al formulario y al mock.
+ * Attendance confirmation (/rsvp?c=CODE). The logic lives in
+ * src/scripts/rsvp.ts and the flow markup in components/rsvp/RsvpApp.astro.
+ * The deadline comes from site.md (rsvpDeadline) and is passed to the form and to the mock.
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -10,7 +10,7 @@ import RsvpApp from '../components/rsvp/RsvpApp.astro';
 import { withBase } from '../lib/url';
 
 const site = await getEntry('site', 'site');
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 ---
 
 <Base title="RSVP · Irlanda & Tomas" preloadSerif>

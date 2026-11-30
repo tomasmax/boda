@@ -1,9 +1,9 @@
 ---
 # -----------------------------------------------------------------------------
-# 07 · RSVP (confirmación de asistencia).
-# Cómo editar:
-# - El resto del texto de abajo (después del segundo ---) describe el formulario
-#   que se completa en /rsvp. Los campos reales se definen en la página RSVP.
+# 07 · RSVP (attendance confirmation).
+# How to edit:
+# - The rest of the text below (after the second ---) describes the form
+#   completed at /rsvp. The actual fields are defined on the RSVP page.
 # -----------------------------------------------------------------------------
 title: "RSVP"
 headline: "¿Nos acompañan?"

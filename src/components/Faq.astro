@@ -1,17 +1,17 @@
 ---
 /*
- * Preguntas frecuentes (id="faq"). Lee src/content/sections/08-faq.md.
- * Usa Section: título a la izquierda y la lista en el mismo borde izquierdo; todos los filetes ocupan
- * el ancho de la lista.
- * Acordeón nativo <details name="faq">: una sola abierta, sin JS. Sin animar altura:
- * solo opacidad y desplazamiento del contenido. El signo +/− gira con transform.
+ * Frequently asked questions (id="faq"). Reads src/content/sections/08-faq.md.
+ * Uses Section: title on the left and the list on the same left edge; every rule spans
+ * the width of the list.
+ * Native accordion <details name="faq">: only one open, no JS. No height animation:
+ * only opacity and content offset. The +/− sign rotates with transform.
  */
 import { getEntry } from 'astro:content';
 import Section from './Section.astro';
 import { renderMarkdownInline } from '../lib/inline-markdown';
 
 const entry = await getEntry('sections', '08-faq');
-if (!entry) throw new Error('Falta src/content/sections/08-faq.md');
+if (!entry) throw new Error('Missing src/content/sections/08-faq.md');
 const { title, faq } = entry.data;
 ---
 
@@ -35,7 +35,7 @@ const { title, faq } = entry.data;
   .faq__list {
     border-block-start: var(--rule-w) solid var(--c-line);
   }
-  /* El global limita los li a 65ch; aquí el filete debe ocupar el ancho completo de la lista */
+  /* The global rule caps li at 65ch; here the rule must span the full width of the list */
   .faq__item {
     max-inline-size: none;
     border-block-end: var(--rule-w) solid var(--c-line);

@@ -1,12 +1,12 @@
 /*
- * Balanceo de la tira del fotomatón con el puntero. Solo con ratón fino (hover: hover; pointer: fine)
- * y con movimiento permitido. En táctil o con reduced-motion no hay listeners ni animación.
- * - Empieza cuando acaba la intro (INTRO_MS). Antes manda la animación de entrada.
- * - Escucha el puntero solo mientras la portada está en pantalla (IntersectionObserver).
- * - Se aplica al envoltorio [data-hero-sway], no a la tira: la tira tiene su propia animación con fill "both",
- *   que taparía cualquier transform suyo.
- * - Suavizado con requestAnimationFrame; el bucle se para cuando la tira llega a su sitio.
- * - Al salir el puntero de la ventana vuelve a reposo con la misma suavidad.
+ * Sway of the photo-booth strip following the pointer. Only with a fine pointer (hover: hover; pointer: fine)
+ * and when motion is allowed. On touch or with reduced-motion there are no listeners or animation.
+ * - Starts when the intro ends (INTRO_MS). Until then the entrance animation takes precedence.
+ * - Listens to the pointer only while the cover is on screen (IntersectionObserver).
+ * - Applied to the wrapper [data-hero-sway], not to the strip: the strip has its own animation with fill "both",
+ *   which would override any transform on it.
+ * - Smoothed with requestAnimationFrame; the loop stops once the strip reaches its position.
+ * - When the pointer leaves the window it returns to rest, equally smoothly.
  */
 import { onPage } from './page';
 import { INTRO_MS, REST, approach, isSettled, pointerToTilt, tiltTransform, type Tilt } from './hero-tilt-core';
@@ -20,8 +20,8 @@ onPage(() => {
   const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)');
   if (!fine.matches || !motionOk.matches) return;
 
-  let armed = false; // la intro ha terminado
-  let inView = false; // la portada está en pantalla
+  let armed = false; // intro has finished
+  let inView = false; // cover is on screen
   let listening = false;
   let target: Tilt = REST;
   let current: Tilt = REST;
@@ -60,7 +60,7 @@ onPage(() => {
     kick();
   };
 
-  // Sin relatedTarget el puntero ha salido de la ventana.
+  // No relatedTarget means the pointer has left the window.
   const onOut = (e: PointerEvent) => {
     if (e.relatedTarget !== null) return;
     target = REST;
@@ -81,7 +81,7 @@ onPage(() => {
     document.removeEventListener('pointerout', onOut);
   };
 
-  // Escucha solo si la intro ha terminado y la portada está en pantalla. Si no, vuelve a reposo.
+  // Listen only once the intro has finished and the cover is on screen. Otherwise return to rest.
   const sync = () => {
     if (armed && inView) {
       attach();

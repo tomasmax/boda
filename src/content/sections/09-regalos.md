@@ -1,13 +1,13 @@
 ---
 # -----------------------------------------------------------------------------
-# 09 · Regalos.
-# Cómo editar:
-# - gift: datos de la cuenta bancaria. holder = titular de la cuenta,
-#   iban = número de cuenta (se muestra agrupado de 4 en 4), concept = concepto
-#   que debe aparecer en la transferencia. Mientras holder o iban sean "TODO",
-#   la web muestra "Por confirmar datos" y no ofrece copiar.
-# - zelle: email de Zelle. Se muestra con un botón para copiarlo.
-# - El texto de abajo (después del segundo ---) es la introducción de la sección.
+# 09 · Gifts.
+# How to edit:
+# - gift: bank account details. holder = account holder,
+#   iban = account number (shown grouped in blocks of 4), concept = concept
+#   that must appear on the transfer. While holder or iban is "TODO",
+#   the site shows "Por confirmar datos" and offers no copy button.
+# - zelle: Zelle email. Shown with a button to copy it.
+# - The text below (after the second ---) is the introduction of the section.
 # -----------------------------------------------------------------------------
 title: "Regalos"
 headline: "Regalos"

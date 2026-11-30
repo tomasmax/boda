@@ -1,23 +1,23 @@
 ---
 /*
- * Navegación fija. Escritorio: cinco enlaces centrados. Móvil: monograma + botón "Menú"
- * que abre un overlay a pantalla completa (ver src/scripts/nav.ts).
- * Los enlaces apuntan a las anclas de index.astro, en el mismo orden que la página:
+ * Sticky navigation. Desktop: five centred links. Mobile: monogram + a "Menú" button
+ * that opens a full-screen overlay (see src/scripts/nav.ts).
+ * The links point to the anchors of index.astro, in page order:
  * #lugar, #alojamiento, #rsvp, #faq, #contacto.
- * "LA BODA" lleva al bloque de lugar y fecha (#lugar). Regalos no está en el menú.
+ * "LA BODA" leads to the venue and date block (#lugar). Gifts is not in the menu.
  */
 import { getCollection } from 'astro:content';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
-// "Irlanda & Tomas" → "I & T" para el monograma de móvil.
+// "Irlanda & Tomas" → "I & T" for the mobile monogram.
 const monogram = site.data.coupleNames
   .split('&')
   .map((name) => name.trim().charAt(0).toUpperCase())
   .join(' & ');
 
-// label: escritorio (mayúsculas, tal cual el diseño). menu: móvil, en serif itálica.
+// label: desktop (uppercase, as in the design). menu: mobile, in italic serif.
 const links = [
   { href: '#lugar', label: 'LA BODA', menu: 'La boda' },
   { href: '#alojamiento', label: 'VIAJE', menu: 'Viaje' },
@@ -45,12 +45,12 @@ const links = [
       </ul>
     </nav>
 
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-movil" data-menu-toggle>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
       Menú
     </button>
   </div>
 
-  <div id="menu-movil" class="menu" role="dialog" aria-modal="true" aria-label="Menú" data-menu hidden>
+  <div id="mobile-menu" class="menu" role="dialog" aria-modal="true" aria-label="Menú" data-menu hidden>
     <div class="menu-bar">
       <span class="nav-mono" aria-hidden="true">
         {monogram}
@@ -92,7 +92,7 @@ const links = [
     padding-inline: var(--gutter);
   }
 
-  /* Monograma y botón "Menú": solo en móvil */
+  /* Monogram and "Menú" button: mobile only */
   .nav-mono {
     font-family: var(--font-script);
     font-size: 1.5rem;
@@ -142,7 +142,7 @@ const links = [
     text-decoration: none;
   }
 
-  /* Subrayado de la sección activa (y de hover) con transform */
+  /* Underline for the active section (and on hover), using transform */
   .nav-link::after {
     content: '';
     position: absolute;
@@ -191,7 +191,7 @@ const links = [
     }
   }
 
-  /* Menú a pantalla completa (móvil) */
+  /* Full-screen menu (mobile) */
   .menu {
     position: fixed;
     inset: 0;

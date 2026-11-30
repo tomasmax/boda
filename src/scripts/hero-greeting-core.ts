@@ -1,34 +1,34 @@
 /*
- * Saludo de la portada con el enlace personal (?c=CODIGO). Funciones puras, sin DOM: se prueban en Node.
- * Lo usa hero-greeting.ts. El texto se inserta siempre con textContent, nunca con innerHTML.
+ * Cover greeting for the personal link (?c=CODE). Pure functions, no DOM: tested in Node.
+ * Used by hero-greeting.ts. The text is always inserted with textContent, never with innerHTML.
  */
 import type { Invitation } from '../lib/rsvp-api';
 
-/** Tiempo máximo de la consulta. Pasado este plazo no se muestra nada. */
+/** Maximum lookup time. After this delay nothing is shown. */
 export const GREETING_TIMEOUT_MS = 2500;
 
-/** Forma admitida para un código. Si no encaja, no se consulta nada. Debe coincidir con el script inline de Hero.astro. */
+/** Accepted shape for a code. If it does not match, nothing is looked up. Must match the inline script in Hero.astro. */
 const CODE_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 
-/** Código del enlace personal, recortado y en mayúsculas; null si la URL no trae uno válido. */
+/** Code from the personal link, trimmed and upper-cased; null if the URL does not carry a valid one. */
 export function readGuestCode(search: string): string | null {
   const raw = new URLSearchParams(search).get('c')?.trim() ?? '';
   return CODE_PATTERN.test(raw) ? raw.toUpperCase() : null;
 }
 
-/** "Hola, Familia García". Null si no hay nombre utilizable. */
+/** "Hola, Familia García". Null if there is no usable name. */
 export function greetingText(name: unknown): string | null {
   if (typeof name !== 'string') return null;
   const clean = name.trim();
   return clean ? `Hola, ${clean}` : null;
 }
 
-/** Clave de sessionStorage para una invitación: rsvp-invite-CODIGO. */
+/** sessionStorage key for an invitation: rsvp-invite-CODE. */
 export function cacheKey(code: string): string {
   return `rsvp-invite-${code.trim().toUpperCase()}`;
 }
 
-/** Lo mínimo de Storage que usamos. Permite probarlo con un mapa en memoria. */
+/** The minimal Storage surface we use. Lets tests run it with an in-memory map. */
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -46,7 +46,7 @@ function isInvitation(value: unknown): value is Invitation {
   );
 }
 
-/** Invitación guardada en esta pestaña. Cualquier dato roto o almacenamiento bloqueado cuenta como "no hay". */
+/** Invitation saved in this tab. Any broken data or blocked storage counts as "none". */
 export function readCachedInvitation(store: KeyValueStore | null, code: string): Invitation | null {
   if (!store) return null;
   try {
@@ -64,6 +64,6 @@ export function writeCachedInvitation(store: KeyValueStore | null, code: string,
   try {
     store.setItem(cacheKey(code), JSON.stringify(invitation));
   } catch {
-    /* cuota llena o almacenamiento bloqueado: la próxima visita vuelve a consultar */
+    /* quota full or storage blocked: the next visit looks it up again */
   }
 }

@@ -1,15 +1,15 @@
 ---
 /*
- * Transporte (id="transporte"). Lee src/content/sections/06-transporte.md.
- * Usa Section con título centrado (sin subtítulo). Icono de autobús, prosa y lista con hairlines.
- * "Pendiente" es texto de meta, no una píldora.
+ * Transport (id="transporte"). Reads src/content/sections/06-transporte.md.
+ * Uses Section with a centred title (no subtitle). Bus icon, prose and a list with hairline rules.
+ * "Pendiente" is meta text, not a pill.
  */
 import { getEntry, render } from 'astro:content';
 import Section from './Section.astro';
 import { Bus } from './icons';
 
 const entry = await getEntry('sections', '06-transporte');
-if (!entry) throw new Error('Falta src/content/sections/06-transporte.md');
+if (!entry) throw new Error('Missing src/content/sections/06-transporte.md');
 const { Content } = await render(entry);
 const { route, routeTitle } = entry.data;
 ---

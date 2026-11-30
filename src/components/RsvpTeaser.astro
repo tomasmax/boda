@@ -1,31 +1,31 @@
 ---
 /*
- * RSVP teaser (id="rsvp"): la invitación. Es el único bloque invertido de la página: una tarjeta marfil
- * con filete interior burdeos, como una tarjeta impresa. Etiqueta = title y titular = headline de 07-rsvp.md.
- * La fecha límite sale de site.md (rsvpDeadline). El botón va a /rsvp; si la URL trae ?c=CODIGO, el script
- * añade el código al enlace y deja la etiqueta "Confirmar asistencia".
- * Sin JavaScript sigue funcionando: el enlace base es /rsvp.
+ * RSVP teaser (id="rsvp"): the invitation. It is the only inverted block on the page: an ivory card
+ * with a burgundy inner rule, like a printed card. Label = title and heading = headline from 07-rsvp.md.
+ * The deadline comes from site.md (rsvpDeadline). The button goes to /rsvp; if the URL has ?c=CODE, the script
+ * adds the code to the link and keeps the label "Confirmar asistencia".
+ * It still works without JavaScript: the base link is /rsvp.
  */
 import { getEntry } from 'astro:content';
 import { Picture } from 'astro:assets';
-import cinta from '../assets/hero-cinta.png';
+import tape from '../assets/hero-tape.png';
 import { formatDeadline } from '../lib/dates';
 import { withBase } from '../lib/url';
 
 const site = await getEntry('site', 'site');
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
 const entry = await getEntry('sections', '07-rsvp');
-if (!entry) throw new Error('Falta src/content/sections/07-rsvp.md');
+if (!entry) throw new Error('Missing src/content/sections/07-rsvp.md');
 const { title, headline } = entry.data;
 const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadline(site.data.rsvpDeadline)}.`;
 ---
 
-<section id="rsvp" class="rsvp" aria-labelledby="rsvp-titulo">
+<section id="rsvp" class="rsvp" aria-labelledby="rsvp-title">
   <div class="rsvp__card">
     <span class="rsvp__frame" aria-hidden="true"></span>
     <Picture
-      src={cinta}
+      src={tape}
       formats={['avif', 'webp']}
       fallbackFormat="webp"
       widths={[450]}
@@ -36,7 +36,7 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
     />
 
     <p class="rsvp__label">{title}</p>
-    <h2 id="rsvp-titulo" class="rsvp__title">
+    <h2 id="rsvp-title" class="rsvp__title">
       {headline ?? title}
     </h2>
     <p class="rsvp__lead">Esperamos que sí.</p>
@@ -52,8 +52,8 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
 </section>
 
 <script>
-  // Si la URL trae ?c=CODIGO, el botón lleva ese código a /rsvp.
-  // onPage: se repite tras cada navegación de View Transitions (ver scripts/page.ts).
+  // If the URL has ?c=CODE, the button carries that code to /rsvp.
+  // onPage: repeated after each View Transitions navigation (see scripts/page.ts).
   import { onPage } from '../scripts/page';
   import { withBase } from '../lib/url';
 
@@ -67,16 +67,16 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
         cta.textContent = 'Confirmar asistencia';
       }
     } catch {
-      // Sin acceso a la URL: el enlace base a /rsvp se mantiene.
+      // No access to the URL: the base link to /rsvp stays.
     }
   });
 </script>
 
 <style>
-  /* Colores de la tarjeta: burdeos sobre marfil. Los tokens de la página son marfil sobre burdeos, así que se invierten aquí. */
+  /* Card colours: burgundy on ivory. The page tokens are ivory on burgundy, so they are inverted here. */
   .rsvp {
-    --card-ink-2: rgb(73 23 29 / 0.8); /* plazo: 7,6:1 sobre marfil */
-    --card-ink-3: rgb(73 23 29 / 0.72); /* ayuda (12 px): 5,9:1 sobre marfil */
+    --card-ink-2: rgb(73 23 29 / 0.8); /* deadline: 7.6:1 on ivory */
+    --card-ink-3: rgb(73 23 29 / 0.72); /* help text (12 px): 5.9:1 on ivory */
 
     padding-block: var(--section-pad-y);
     padding-inline: var(--gutter);
@@ -98,7 +98,7 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
     text-align: center;
   }
 
-  /* Filete interior de la tarjeta impresa: 1 px, inset 10 px, sin sombras */
+  /* Inner rule of the printed card: 1 px, 10 px inset, no shadows */
   .rsvp__frame {
     position: absolute;
     inset: 10px;
@@ -107,7 +107,7 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
     pointer-events: none;
   }
 
-  /* Cinta de la portada sobre el borde superior. Sin sombra, con un giro leve. */
+  /* Cover tape over the top edge. No shadow, with a slight rotation. */
   .rsvp__tape {
     position: absolute;
     inset-block-start: 0;
@@ -127,7 +127,7 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
     color: var(--c-canvas);
   }
 
-  /* Titular en script: el padding vertical deja sitio a los trazos para que no se corten */
+  /* Script heading: the vertical padding leaves room for the strokes so they are not clipped */
   .rsvp__title {
     font-family: var(--font-script);
     font-weight: 400;
@@ -156,7 +156,7 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
     inline-size: 100%;
   }
 
-  /* Botón primario invertido para la tarjeta: fondo burdeos, texto marfil, 48 px de alto */
+  /* Inverted primary button for the card: burgundy background, ivory text, 48 px tall */
   .rsvp__btn {
     display: inline-flex;
     align-items: center;
@@ -178,7 +178,7 @@ const deadlineText = `Por favor, confirmen su asistencia antes del ${formatDeadl
     opacity: 0.88;
   }
 
-  /* El foco global es marfil; sobre la tarjeta marfil no se vería, así que aquí es burdeos */
+  /* The global focus ring is ivory; on the ivory card it would not be visible, so here it is burgundy */
   .rsvp__btn:focus-visible {
     outline: 2px solid var(--c-canvas);
     outline-offset: 3px;

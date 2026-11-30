@@ -1,14 +1,14 @@
 ---
 # -----------------------------------------------------------------------------
-# 06 · Transporte.
-# Cómo editar:
-# - routeTitle: título de la lista de paradas.
-# - route: paradas del autobús, en orden. Cada parada tiene:
-#     name  nombre de la parada
-#     note  aclaración corta (opcional), p. ej. "Parada por confirmar"
-#     url   enlace a Google Maps (opcional)
-#   Cuando tengamos horarios, se pueden añadir en la note de cada parada.
-# - El texto de abajo (después del segundo ---) explica el servicio de autobuses.
+# 06 · Transport.
+# How to edit:
+# - routeTitle: title of the list of stops.
+# - route: bus stops, in order. Each stop has:
+#     name  name of the stop
+#     note  short clarification (optional), e.g. "Parada por confirmar"
+#     url   Google Maps link (optional)
+#   Once we have timetables, they can be added to the note of each stop.
+# - The text below (after the second ---) explains the bus service.
 # -----------------------------------------------------------------------------
 title: "Transporte"
 align: center

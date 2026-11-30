@@ -1,9 +1,9 @@
 /*
- * Ciclo de vida de los scripts. Sin ClientRouter cada navegación es una carga real (init en la carga);
- * los eventos astro:* se mantienen por si se vuelve a activar.
- * Un módulo de script se ejecuta una sola vez; la inicialización se repite en cada
- * "astro:page-load" y la limpieza se hace antes de cada cambio de página.
- * init() devuelve una función de limpieza (o nada).
+ * Script lifecycle. Without ClientRouter every navigation is a real page load (init runs on load);
+ * the astro:* events are kept in case it is enabled again.
+ * A script module runs only once; initialisation repeats on every "astro:page-load",
+ * and cleanup runs before each page change.
+ * init() returns a cleanup function (or nothing).
  */
 type Cleanup = () => void;
 
@@ -21,6 +21,6 @@ export function onPage(init: () => Cleanup | void): void {
     cleanup = undefined;
   });
 
-  // Si el módulo llega después del primer "astro:page-load", inicializa igualmente.
+  // If the module arrives after the first "astro:page-load", initialise anyway.
   if (document.readyState !== 'loading') run();
 }

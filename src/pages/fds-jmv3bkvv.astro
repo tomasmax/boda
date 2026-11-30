@@ -1,18 +1,18 @@
 ---
 /*
- * Página privada del fin de semana. Ruta: /fds-jmv3bkvv/
- * No está enlazada desde ningún sitio y Base.astro marca noindex/nofollow.
- * Burgundy como el resto, con un marco "pase" de filetes marfil y una etiqueta en script.
+ * Private weekend page. Route: /fds-jmv3bkvv/
+ * It is not linked from anywhere and Base.astro sets noindex/nofollow.
+ * Burgundy like the rest, with a "pass" frame of ivory rules and a script label.
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/url';
 
 const entry = await getEntry('private', 'fin-de-semana');
-if (!entry) throw new Error('Falta src/content/private/fin-de-semana.md');
+if (!entry) throw new Error('Missing src/content/private/fin-de-semana.md');
 const { intro, friday, sunday } = entry.data;
 
-const hora = (t: string) => (t.trimStart().startsWith('TODO') ? 'Hora por confirmar' : t);
+const displayTime = (t: string) => (t.trimStart().startsWith('TODO') ? 'Hora por confirmar' : t);
 ---
 
 <Base title="Fin de semana">
@@ -27,15 +27,15 @@ const hora = (t: string) => (t.trimStart().startsWith('TODO') ? 'Hora por confir
       </header>
 
       <div class="pass__halves">
-        <section id="viernes" class="half" aria-labelledby="viernes-title">
+        <section id="friday" class="half" aria-labelledby="friday-title">
           <p class="half__meta">{friday.title}</p>
-          <h2 id="viernes-title" class="half__script">
+          <h2 id="friday-title" class="half__script">
             {friday.subtitle}
           </h2>
           <dl class="half__facts">
             <div>
               <dt>Hora</dt>
-              <dd class="half__time">{hora(friday.time)}</dd>
+              <dd class="half__time">{displayTime(friday.time)}</dd>
             </div>
             <div>
               <dt>Lugar</dt>
@@ -51,15 +51,15 @@ const hora = (t: string) => (t.trimStart().startsWith('TODO') ? 'Hora por confir
           <p class="half__text">{friday.text}</p>
         </section>
 
-        <section id="domingo" class="half" aria-labelledby="domingo-title">
+        <section id="sunday" class="half" aria-labelledby="sunday-title">
           <p class="half__meta">{sunday.title}</p>
-          <h2 id="domingo-title" class="half__script">
+          <h2 id="sunday-title" class="half__script">
             {sunday.subtitle}
           </h2>
           <dl class="half__facts">
             <div>
               <dt>Hora</dt>
-              <dd class="half__time">{hora(sunday.time)}</dd>
+              <dd class="half__time">{displayTime(sunday.time)}</dd>
             </div>
             <div>
               <dt>Lugar</dt>
@@ -98,7 +98,7 @@ const hora = (t: string) => (t.trimStart().startsWith('TODO') ? 'Hora por confir
     border: 1px solid var(--c-ink);
     border-radius: 2px;
   }
-  /* Segundo filete: el "doble filete" del pase */
+  /* Second rule: the "double rule" of the pass */
   .pass::before {
     content: '';
     position: absolute;
