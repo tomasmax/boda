@@ -10,6 +10,6 @@ headline: "¿Alguna duda?"
 align: left
 ---
 
-Si necesitan ayuda con el alojamiento, transporte o cualquier información relacionada con la boda, escríbannos: estaremos encantados de ayudarles.
+Si necesitan ayuda con el alojamiento, transporte o cualquier información relacionada con la boda, pregúntennos lo que necesiten: estaremos encantados de ayudarles.
 
 Más cerca de la fecha compartiremos también un contacto específico para cualquier incidencia durante el día de la boda.

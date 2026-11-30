@@ -20,6 +20,8 @@ const hero = await getEntry('sections', '01-hero');
 if (!hero?.data.hero) throw new Error('Falta el bloque hero en src/content/sections/01-hero.md');
 const { Content } = await render(hero);
 const { statement, dateDisplay, region } = hero.data.hero;
+// Fecha límite en ISO para el cliente de la API (la usa el mock para aplicar el plazo).
+const deadline = site.data.rsvpDeadline.toISOString();
 
 /*
  * Las seis fotos del fotomatón dentro de la imagen original (1170 × 1345 px), en orden de revelado.
@@ -71,38 +73,51 @@ const polygon = (pts: Array<[number, number]>) =>
 const cells = photoCells.map(polygon);
 ---
 
-<section id="inicio" class="hero">
+<section id="inicio" class="hero" data-hero>
+  <!-- data-astro-rerun: sin él, Astro da por ejecutado el script al navegar (mismo texto) y no vuelve a fijar data-guest. -->
+  <script is:inline data-astro-rerun>
+    // Antes del primer pintado: con ?c= (enlace personal) reserva el hueco del saludo. Mismo criterio que readGuestCode.
+    (function () {
+      const c = new URLSearchParams(location.search).get('c');
+      document.documentElement.toggleAttribute('data-guest', !!c && /^[A-Za-z0-9_-]{1,40}$/.test(c.trim()));
+    })();
+  </script>
+
+  <p class="greeting" data-greeting data-deadline={deadline}></p>
+
   <h1 class="names" transition:name="couple-names">
     {site.data.coupleNames}
   </h1>
 
   <div class="stage">
-    <div class="strip">
-      <div class="photo">
-        <Picture
-          src={fotomaton}
-          formats={['avif', 'webp']}
-          widths={[400, 660, 990]}
-          sizes="(min-width: 768px) 416px, 62vw"
-          alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
-          loading="eager"
-          fetchpriority="high"
-          class="photo-img"
-        />
-        {cells.map((clip, i) => (
-          <span class="cell" style={`--poly:${clip};--i:${i}`} aria-hidden="true" />
-        ))}
+    <div class="sway" data-hero-sway>
+      <div class="strip">
+        <div class="photo">
+          <Picture
+            src={fotomaton}
+            formats={['avif', 'webp']}
+            widths={[400, 660, 990]}
+            sizes="(min-width: 768px) 416px, 62vw"
+            alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
+            loading="eager"
+            fetchpriority="high"
+            class="photo-img"
+          />
+          {cells.map((clip, i) => (
+            <span class="cell" style={`--poly:${clip};--i:${i}`} aria-hidden="true" />
+          ))}
+        </div>
       </div>
+      <Picture
+        src={cinta}
+        formats={['avif', 'webp']}
+        widths={[450, 800]}
+        sizes="(min-width: 768px) 215px, 45vw"
+        alt=""
+        loading="eager"
+        class="tape"
+      />
     </div>
-    <Picture
-      src={cinta}
-      formats={['avif', 'webp']}
-      widths={[450, 800]}
-      sizes="(min-width: 768px) 215px, 45vw"
-      alt=""
-      loading="eager"
-      class="tape"
-    />
   </div>
 
   <p class="date">{dateDisplay}</p>
@@ -122,6 +137,7 @@ const cells = photoCells.map(polygon);
     --strip-img: calc(var(--strip-visible) * 1.262); /* la imagen incluye márgenes transparentes */
     --strip-rot: 0deg;
     --tape-rot: -1deg;
+    --fs-greeting: clamp(1.375rem, 0.5rem + 1.8vw, 2.25rem); /* saludo: ~40 % del tamaño de los nombres */
 
     padding-inline: var(--gutter);
     padding-block-start: clamp(3.5rem, 2rem + 6vw, 7rem);
@@ -137,6 +153,29 @@ const cells = photoCells.map(polygon);
     line-height: 1.25;
     padding-inline: 0.12em;
     text-wrap: balance;
+  }
+
+  /*
+   * Saludo del enlace personal. Sin ?c= no ocupa sitio (párrafo vacío, sin márgenes).
+   * Con ?c= (html[data-guest]) reserva la línea desde el primer pintado; si no hay saludo, el hueco se quita.
+   */
+  .greeting {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-greeting);
+    line-height: 1.2;
+    max-inline-size: none;
+  }
+
+  html[data-guest] .greeting {
+    min-block-size: calc(var(--fs-greeting) * 1.2 + var(--space-5));
+    padding-block-end: var(--space-5); /* aire para las florituras de la script antes de los nombres */
+  }
+
+  /* Envoltorio de la tira y la cinta: aquí va el balanceo con el puntero (hero-tilt.ts), no en la tira */
+  .sway {
+    position: relative;
+    transform-origin: 50% 0;
   }
 
   /* Tira y cinta comparten un mismo bloque de la anchura de la imagen */
@@ -226,6 +265,10 @@ const cells = photoCells.map(polygon);
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .greeting.is-in {
+      animation: greeting-in 500ms var(--ease-out) both;
+    }
+
     .names {
       animation: names-write 1400ms var(--ease-out) both;
     }
@@ -256,6 +299,17 @@ const cells = photoCells.map(polygon);
   /* Negative block/start insets: the script's swashes overflow the line box,
      so the clip must extend beyond it. The final keyframe drops the clip entirely
      (fill-mode "both" would otherwise keep clipping after the animation). */
+  @keyframes greeting-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   @keyframes names-write {
     from {
       clip-path: inset(-0.6em 100% -0.6em -0.4em);
@@ -306,3 +360,8 @@ const cells = photoCells.map(polygon);
     }
   }
 </style>
+
+<script>
+  import '../scripts/hero-greeting.ts';
+  import '../scripts/hero-tilt.ts';
+</script>

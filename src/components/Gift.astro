@@ -1,7 +1,7 @@
 ---
 /*
  * Regalos (id="regalos"). Lee src/content/sections/09-regalos.md (gift).
- * Título centrado y dos opciones en tarjetas (en escritorio, una al lado de la otra; en móvil, apiladas):
+ * Título centrado y dos opciones sin tarjeta (en escritorio, dos columnas con un filete vertical; en móvil, apiladas):
  *   - Cuenta bancaria: titular, IBAN agrupado de 4 en 4 y concepto, con "Copiar IBAN".
  *     Mientras holder o iban sean TODO, muestra "Por confirmar datos" y no ofrece copiar.
  *   - Zelle: el email, con "Copiar" (aria-label "Copiar email de Zelle").
@@ -214,34 +214,23 @@ const zellePending = isPending(zelleEmail);
   .gift__prose :global(p + p) {
     margin-block-start: var(--space-4);
   }
+  /* Dos columnas sin tarjeta: en escritorio separadas por un filete vertical; en móvil, apiladas con un filete horizontal */
   .gift__options {
+    position: relative;
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-6);
     inline-size: 100%;
     max-inline-size: 56rem;
-  }
-  @media (min-width: 48rem) {
-    .gift__options {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: stretch;
-      gap: var(--space-5);
-    }
   }
   .gift__card {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-6);
-    background: var(--c-surface-1);
-    border: var(--rule-w) solid rgb(249 246 238 / 0.2);
-    border-radius: 4px;
-    box-shadow: var(--inset-surface);
     text-align: left;
   }
-  @media (max-width: 47.98rem) {
-    .gift__card {
-      padding: var(--space-5);
-    }
+  .gift__card + .gift__card {
+    padding-block-start: var(--space-6);
+    border-block-start: var(--rule-w) solid var(--c-line);
   }
   .gift__title {
     font-family: var(--font-script);
@@ -249,13 +238,31 @@ const zellePending = isPending(zelleEmail);
     font-size: var(--fs-script);
     line-height: 1.15;
   }
+  /* "Por confirmar datos": texto de cuerpo pequeño y apagado, no un titular */
   .gift__pending {
-    margin: auto 0;
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: var(--fs-time);
-    line-height: var(--lh-time);
-    color: var(--c-ink-3);
+    margin: 0;
+    font-size: var(--fs-secondary);
+    line-height: 1.5;
+    color: rgb(249 246 238 / 0.7);
+  }
+  @media (min-width: 48rem) {
+    .gift__options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      column-gap: var(--space-7);
+    }
+    .gift__options::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 50%;
+      inline-size: var(--rule-w);
+      background: var(--c-line);
+    }
+    .gift__card + .gift__card {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
   }
   .gift__fields {
     display: grid;

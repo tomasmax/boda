@@ -2,7 +2,7 @@
 /*
  * Parte pública: una sola página con todas las secciones en orden.
  * Cada sección es un componente que lee su propio contenido de src/content.
- * Orden: Nav, Hero, Countdown, Lugar, Timeline, DressCode, Stays, Transport, RsvpTeaser, Gift, Faq, Contact, Footer.
+ * Orden: Nav, Hero, Countdown, Lugar, Timeline, DressCode, Stays, Transport, RsvpTeaser, Gift, Faq, Closing (contacto + pie).
  */
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -17,8 +17,7 @@ import Transport from '../components/Transport.astro';
 import RsvpTeaser from '../components/RsvpTeaser.astro';
 import Faq from '../components/Faq.astro';
 import Gift from '../components/Gift.astro';
-import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
+import Closing from '../components/Closing.astro';
 
 const site = (await getCollection('site'))[0];
 if (!site) throw new Error('Falta src/content/site/site.md');
@@ -51,9 +50,8 @@ if (import.meta.env.DEV) {
     <RsvpTeaser />
     <Gift />
     <Faq />
-    <Contact />
   </main>
-  <Footer />
+  <Closing />
 
   {import.meta.env.DEV && (
     <aside class="dev-todos" aria-label="Huecos pendientes de contenido">
