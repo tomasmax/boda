@@ -10,7 +10,7 @@
 coupleNames: "Irlanda & Tomas"
 weddingDate: 2027-06-26
 rsvpDeadline: "2027-04-30T23:59:00+02:00"
-place: "Casa Miralles"
+place: "Casa Miralles, Cataluña"
 region: "Catalunya"
 ---
 

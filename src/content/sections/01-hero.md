@@ -13,7 +13,7 @@ align: center
 hero:
   statement: "Nos casamos."
   dateDisplay: "26 · 06 · 2027"
-  region: "Casa Miralles"
+  region: "Casa Miralles, Cataluña"
 countdown:
   label: "Nos vemos en…"
   soon: "¡Ya casi!"
