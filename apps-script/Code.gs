@@ -14,7 +14,8 @@ var SHEET_SUM = 'Resumen';
 var DEADLINE_ISO = '2027-04-30T23:59:00+02:00';
 var DEADLINE = new Date(DEADLINE_ISO);
 var TZ = 'Europe/Madrid';
-var SITE = 'https://boda.irlanda.tomasmadariaga.com';
+// Public site root (no trailing slash). Change to https://boda.irlanda.tomasmadariaga.com after the domain move.
+var SITE = 'https://www.tomasmadariaga.com/boda';
 var PRIVATE_PATH = '/fds-jmv3bkvv';
 var MAX_SUBMITS_PER_DAY = 10;
 var MAX_NOT_FOUND_PER_HOUR = 300; // failed GET lookups per Madrid hour, all codes together
