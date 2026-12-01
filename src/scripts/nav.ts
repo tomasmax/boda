@@ -20,8 +20,8 @@ onPage(() => {
   cleanups.push(() => window.removeEventListener('scroll', onScroll));
 
   // 2) Active section: the one crossing the central band of the screen.
-  // Sections without their own link that activate another link: #boda activates "LA BODA" (#lugar).
-  const ALIASES: Record<string, string> = { boda: 'lugar' };
+  // Sections without their own link that activate another link: #dress-code activates "LA BODA" (#boda).
+  const ALIASES: Record<string, string> = { 'dress-code': 'boda' };
 
   if ('IntersectionObserver' in window) {
     const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
@@ -63,7 +63,7 @@ onPage(() => {
   const toggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const overlay = header.querySelector<HTMLElement>('[data-menu]');
   const closeBtn = header.querySelector<HTMLButtonElement>('[data-menu-close]');
-  const mobile = window.matchMedia('(max-width: 767.98px)');
+  const mobile = window.matchMedia('(max-width: 1023.98px)');
 
   if (toggle && overlay && closeBtn) {
     const siblings = () =>

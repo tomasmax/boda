@@ -1,10 +1,9 @@
 ---
 /*
- * Sticky navigation. Desktop: five centred links. Mobile: monogram + a "Menú" button
- * that opens a full-screen overlay (see src/scripts/nav.ts).
- * The links point to the anchors of index.astro, in page order:
- * #lugar, #alojamiento, #rsvp, #faq, #contacto.
- * "LA BODA" leads to the venue and date block (#lugar). Gifts is not in the menu.
+ * Sticky navigation. Desktop (≥1024px): six links in page order plus the RSVP call to action on the right.
+ * Below that: monogram + a "Menú" button that opens a full-screen overlay (see src/scripts/nav.ts).
+ * Links: #lugar, #boda, #alojamiento, #transporte, #regalos, #faq. The CTA goes to the RSVP card (#rsvp),
+ * which keeps the personal ?c= code on its button.
  */
 import { getCollection } from 'astro:content';
 
@@ -19,12 +18,14 @@ const monogram = site.data.coupleNames
 
 // label: desktop (uppercase, as in the design). menu: mobile, in italic serif.
 const links = [
-  { href: '#lugar', label: 'LA BODA', menu: 'La boda' },
-  { href: '#alojamiento', label: 'VIAJE', menu: 'Viaje' },
-  { href: '#rsvp', label: 'RSVP', menu: 'RSVP' },
-  { href: '#faq', label: 'FAQs', menu: 'FAQs' },
-  { href: '#contacto', label: 'CONTACTO', menu: 'Contacto' },
+  { href: '#lugar', label: 'LUGAR', menu: 'Lugar' },
+  { href: '#boda', label: 'LA BODA', menu: 'La boda' },
+  { href: '#alojamiento', label: 'ALOJAMIENTO', menu: 'Alojamiento' },
+  { href: '#transporte', label: 'TRANSPORTE', menu: 'Transporte' },
+  { href: '#regalos', label: 'REGALOS', menu: 'Regalos' },
+  { href: '#faq', label: 'PREGUNTAS', menu: 'Preguntas' },
 ];
+const cta = { href: '#rsvp', label: 'Confirmar asistencia' };
 ---
 
 <header class="nav" data-nav>
@@ -43,6 +44,9 @@ const links = [
           </li>
         ))}
       </ul>
+      <a class="nav-cta" href={cta.href} data-nav-link>
+        {cta.label}
+      </a>
     </nav>
 
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
@@ -65,6 +69,9 @@ const links = [
           {link.menu}
         </a>
       ))}
+      <a class="menu-cta" href={cta.href}>
+        {cta.label}
+      </a>
     </nav>
   </div>
 </header>
@@ -170,7 +177,40 @@ const links = [
     }
   }
 
-  @media (min-width: 768px) {
+  /* RSVP call to action: ivory pill, inverted like the RSVP card button */
+  .nav-cta,
+  .menu-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--size-touch);
+    padding-inline: var(--space-5);
+    background: var(--c-ink);
+    color: var(--c-canvas);
+    font-family: var(--font-sans);
+    font-size: var(--fs-nav);
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: opacity var(--motion-150) var(--ease-out);
+  }
+
+  .nav-cta:hover {
+    opacity: 0.88;
+  }
+
+  .nav-cta:focus-visible,
+  .menu-cta:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .menu-cta {
+    align-self: flex-start;
+    margin-block-start: var(--space-5);
+  }
+
+  @media (min-width: 1024px) {
     .nav-bar {
       min-block-size: var(--nav-h);
     }
@@ -182,12 +222,17 @@ const links = [
     }
 
     .nav-desk {
-      display: block;
+      display: flex;
+      align-items: center;
+      inline-size: 100%;
+      max-inline-size: var(--container);
     }
 
     .nav-links {
       display: flex;
-      gap: 2.5rem;
+      flex: 1;
+      justify-content: center;
+      gap: clamp(1.25rem, 0.25rem + 1.6vw, 2.5rem);
     }
   }
 

@@ -24,48 +24,48 @@ const { statement, dateDisplay, region } = hero.data.hero;
 const deadline = site.data.rsvpDeadline.toISOString();
 
 /*
- * The six photobooth frames inside the original image (1170 × 1345 px), in reveal order.
+ * The six photobooth frames inside the image (957 × 1365 px), in reveal order.
  * Each polygon is in image pixels; here it is converted to percentages so it scales with the image.
- * Order: first row (left, right), second, third.
+ * Order: first row (left, right), second, third. Update these if the strip image changes.
  */
-const IMG_W = 1170;
-const IMG_H = 1345;
+const IMG_W = 957;
+const IMG_H = 1365;
 const photoCells: Array<Array<[number, number]>> = [
   [
-    [142, 82],
-    [506, 52],
-    [568, 500],
-    [210, 520],
+    [25, 35],
+    [430, 30],
+    [455, 500],
+    [35, 510],
   ],
   [
-    [545, 58],
-    [878, 32],
-    [930, 505],
-    [560, 525],
+    [460, 35],
+    [865, 25],
+    [890, 490],
+    [470, 505],
   ],
   [
-    [210, 520],
-    [568, 500],
-    [612, 965],
-    [258, 988],
+    [35, 505],
+    [460, 495],
+    [475, 900],
+    [50, 905],
   ],
   [
-    [562, 528],
-    [930, 505],
-    [998, 978],
-    [608, 985],
+    [470, 500],
+    [890, 490],
+    [905, 880],
+    [485, 895],
   ],
   [
-    [258, 988],
-    [612, 965],
-    [655, 1318],
-    [322, 1338],
+    [55, 902],
+    [480, 895],
+    [500, 1335],
+    [75, 1340],
   ],
   [
-    [612, 990],
-    [1000, 982],
-    [1048, 1298],
-    [660, 1322],
+    [495, 895],
+    [915, 880],
+    [945, 1310],
+    [515, 1325],
   ],
 ];
 const polygon = (pts: Array<[number, number]>) =>
@@ -96,8 +96,9 @@ const cells = photoCells.map(polygon);
           <Picture
             src={photobooth}
             formats={['avif', 'webp']}
-            widths={[400, 660, 990]}
-            sizes="(min-width: 768px) 416px, 62vw"
+            widths={[400, 660, 957]}
+            sizes="(min-width: 768px) 330px, 62vw"
+            fallbackFormat="webp"
             alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
             loading="eager"
             fetchpriority="high"
@@ -113,6 +114,7 @@ const cells = photoCells.map(polygon);
         formats={['avif', 'webp']}
         widths={[450, 800]}
         sizes="(min-width: 768px) 215px, 45vw"
+        fallbackFormat="webp"
         alt=""
         loading="eager"
         class="tape"

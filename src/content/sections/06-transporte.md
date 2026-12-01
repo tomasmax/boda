@@ -30,4 +30,8 @@ route:
 
 Queremos que puedan disfrutar de la boda sin preocuparse por conducir. Habrá autobuses de ida y vuelta entre Cardona y Casa Miralles, con posibles paradas en los alojamientos del camino.
 
-En el formulario de confirmación pueden indicarnos si necesitan plaza. Compartiremos los horarios más cerca de la fecha.
+Si prefieren venir en coche propio, también pueden: hay espacio para aparcar dentro de la finca.
+
+En el formulario de confirmación pueden indicarnos si necesitan plaza en el autobús. Compartiremos los horarios más cerca de la fecha.
+
+**Taxis:** compartiremos contactos de taxis de la zona más cerca de la fecha. Les recomendamos reservar con antelación.
