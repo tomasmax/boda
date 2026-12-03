@@ -4,8 +4,8 @@
 # Repo variables (Settings → Secrets and variables → Actions → Variables). All are optional:
 #   PUBLIC_RSVP_API_URL  Apps Script URL for the RSVP. Without it, /rsvp shows "Muy pronto" (and the workflow warns).
 #                        It is a PUBLIC_ variable: it is injected at build time, so if you change it you must redeploy.
-#   SITE_URL             Empty: https://www.tomasmadariaga.com
-#   BASE_PATH            Empty: /boda   (the final subdomain will use SITE_URL=https://boda.irlanda.tomasmadariaga.com and BASE_PATH=/)
+#   SITE_URL             Empty: https://boda.irlanda.tomasmadariaga.com
+#   BASE_PATH            Empty: /
 # An empty value falls back to the default in astro.config.mjs (the `||` operators in that file).
 name: Deploy to GitHub Pages
 

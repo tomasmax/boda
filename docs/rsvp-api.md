@@ -67,5 +67,5 @@ Same contract, stored in localStorage. The mock is used only in `astro dev` when
 - **Resumen**: formulas only.
 
 Private page URL (for `weekend:true`): `/fds-jmv3bkvv`. The front adds it to the success view only after a POST with `weekend:true`; it does not appear in the HTML of `/rsvp`.
-Links to the form: `<site>/rsvp/?c=CODE`, where `<site>` is `SITE_URL` + `BASE_PATH` (now `https://www.tomasmadariaga.com/boda`; `https://boda.irlanda.tomasmadariaga.com` after the move).
+Links to the form: `<site>/rsvp/?c=CODE`, where `<site>` is `SITE_URL` + `BASE_PATH` (`https://boda.irlanda.tomasmadariaga.com`).
 Notification recipients come from Script Property `NOTIFY_TO` (never committed).

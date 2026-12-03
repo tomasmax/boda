@@ -725,7 +725,7 @@ test('fillLinks writes the link formula for each code', () => {
   env.ctx.fillLinks();
   assert.equal(
     env.ss.getSheetByName('Invitaciones').grid[1][7],
-    '="https://www.tomasmadariaga.com/boda/rsvp?c="&A2',
+    '="https://boda.irlanda.tomasmadariaga.com/rsvp?c="&A2',
   );
 });
 

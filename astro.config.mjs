@@ -2,19 +2,13 @@
 import { defineConfig, fontProviders } from 'astro/config';
 
 /*
- * Where the site lives. Default: the /boda path of www.tomasmadariaga.com (GitHub Pages).
- * It can be changed without touching the code, with environment variables (also in the deploy workflow,
- * where empty variables fall back to the default):
- *
- *   SITE_URL=https://www.tomasmadariaga.com   BASE_PATH=/boda   (default)
- *
- * To move the site to the boda.irlanda.tomasmadariaga.com subdomain:
- *   SITE_URL=https://boda.irlanda.tomasmadariaga.com   BASE_PATH=/
- *   and create public/CNAME with a single line: boda.irlanda.tomasmadariaga.com
- *   (README, section "Mover la web a su subdominio"). Without CNAME, GitHub Pages loses the domain.
+ * Where the site lives. Default: the boda.irlanda.tomasmadariaga.com subdomain (GitHub Pages
+ * custom domain, see public/CNAME). Override with the SITE_URL and BASE_PATH repository variables, e.g.
+ *   SITE_URL=https://www.tomasmadariaga.com   BASE_PATH=/boda   (old sub-path setup, needs public/CNAME removed)
  */
-const site = process.env.SITE_URL || 'https://www.tomasmadariaga.com';
-const base = process.env.BASE_PATH || '/boda';
+
+const site = process.env.SITE_URL || 'https://boda.irlanda.tomasmadariaga.com';
+const base = process.env.BASE_PATH || '/';
 
 // https://astro.build/config
 export default defineConfig({
