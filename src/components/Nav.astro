@@ -1,30 +1,31 @@
 ---
 /*
- * Navegación fija. Escritorio: cinco enlaces centrados. Móvil: monograma + botón "Menú"
- * que abre un overlay a pantalla completa (ver src/scripts/nav.ts).
- * Los enlaces apuntan a las anclas de index.astro, en el mismo orden que la página:
- * #lugar, #alojamiento, #rsvp, #faq, #contacto.
- * "LA BODA" lleva al bloque de lugar y fecha (#lugar). Regalos no está en el menú.
+ * Sticky navigation. Desktop (≥1024px): six links in page order plus the RSVP call to action on the right.
+ * Below that: monogram + a "Menú" button that opens a full-screen overlay (see src/scripts/nav.ts).
+ * Links: #lugar, #boda, #alojamiento, #transporte, #regalos, #faq. The CTA goes to the RSVP card (#rsvp),
+ * which keeps the personal ?c= code on its button.
  */
 import { getCollection } from 'astro:content';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
-// "Irlanda & Tomas" → "I & T" para el monograma de móvil.
+// "Irlanda & Tomas" → "I & T" for the mobile monogram.
 const monogram = site.data.coupleNames
   .split('&')
   .map((name) => name.trim().charAt(0).toUpperCase())
   .join(' & ');
 
-// label: escritorio (mayúsculas, tal cual el diseño). menu: móvil, en serif itálica.
+// label: desktop (uppercase, as in the design). menu: mobile, in italic serif.
 const links = [
-  { href: '#lugar', label: 'LA BODA', menu: 'La boda' },
-  { href: '#alojamiento', label: 'VIAJE', menu: 'Viaje' },
-  { href: '#rsvp', label: 'RSVP', menu: 'RSVP' },
-  { href: '#faq', label: 'FAQs', menu: 'FAQs' },
-  { href: '#contacto', label: 'CONTACTO', menu: 'Contacto' },
+  { href: '#lugar', label: 'LUGAR', menu: 'Lugar' },
+  { href: '#boda', label: 'LA BODA', menu: 'La boda' },
+  { href: '#alojamiento', label: 'ALOJAMIENTO', menu: 'Alojamiento' },
+  { href: '#transporte', label: 'TRANSPORTE', menu: 'Transporte' },
+  { href: '#regalos', label: 'REGALOS', menu: 'Regalos' },
+  { href: '#faq', label: 'PREGUNTAS', menu: 'Preguntas' },
 ];
+const cta = { href: '#rsvp', label: 'Confirmar asistencia' };
 ---
 
 <header class="nav" data-nav>
@@ -43,14 +44,17 @@ const links = [
           </li>
         ))}
       </ul>
+      <a class="nav-cta" href={cta.href} data-nav-link>
+        {cta.label}
+      </a>
     </nav>
 
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-movil" data-menu-toggle>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
       Menú
     </button>
   </div>
 
-  <div id="menu-movil" class="menu" role="dialog" aria-modal="true" aria-label="Menú" data-menu hidden>
+  <div id="mobile-menu" class="menu" role="dialog" aria-modal="true" aria-label="Menú" data-menu hidden>
     <div class="menu-bar">
       <span class="nav-mono" aria-hidden="true">
         {monogram}
@@ -65,6 +69,9 @@ const links = [
           {link.menu}
         </a>
       ))}
+      <a class="menu-cta" href={cta.href}>
+        {cta.label}
+      </a>
     </nav>
   </div>
 </header>
@@ -92,7 +99,7 @@ const links = [
     padding-inline: var(--gutter);
   }
 
-  /* Monograma y botón "Menú": solo en móvil */
+  /* Monogram and "Menú" button: mobile only */
   .nav-mono {
     font-family: var(--font-script);
     font-size: 1.5rem;
@@ -142,7 +149,7 @@ const links = [
     text-decoration: none;
   }
 
-  /* Subrayado de la sección activa (y de hover) con transform */
+  /* Underline for the active section (and on hover), using transform */
   .nav-link::after {
     content: '';
     position: absolute;
@@ -170,7 +177,40 @@ const links = [
     }
   }
 
-  @media (min-width: 768px) {
+  /* RSVP call to action: ivory pill, inverted like the RSVP card button */
+  .nav-cta,
+  .menu-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--size-touch);
+    padding-inline: var(--space-5);
+    background: var(--c-ink);
+    color: var(--c-canvas);
+    font-family: var(--font-sans);
+    font-size: var(--fs-nav);
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: opacity var(--motion-150) var(--ease-out);
+  }
+
+  .nav-cta:hover {
+    opacity: 0.88;
+  }
+
+  .nav-cta:focus-visible,
+  .menu-cta:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .menu-cta {
+    align-self: flex-start;
+    margin-block-start: var(--space-5);
+  }
+
+  @media (min-width: 1024px) {
     .nav-bar {
       min-block-size: var(--nav-h);
     }
@@ -182,16 +222,21 @@ const links = [
     }
 
     .nav-desk {
-      display: block;
+      display: flex;
+      align-items: center;
+      inline-size: 100%;
+      max-inline-size: var(--container);
     }
 
     .nav-links {
       display: flex;
-      gap: 2.5rem;
+      flex: 1;
+      justify-content: center;
+      gap: clamp(1.25rem, 0.25rem + 1.6vw, 2.5rem);
     }
   }
 
-  /* Menú a pantalla completa (móvil) */
+  /* Full-screen menu (mobile) */
   .menu {
     position: fixed;
     inset: 0;

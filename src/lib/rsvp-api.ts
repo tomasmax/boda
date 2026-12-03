@@ -1,7 +1,7 @@
-// Cliente del API de RSVP. Contrato: docs/rsvp-api.md.
-// El mock (rsvp-mock.ts) solo se usa en `astro dev` sin PUBLIC_RSVP_API_URL, o con PUBLIC_RSVP_MOCK=1.
-// En producción sin API URL no hay formulario todavía: el cliente devuelve 'not_configured' (nunca datos de prueba)
-// y la página muestra el estado "Muy pronto".
+// RSVP API client. Contract: docs/rsvp-api.md.
+// The mock (rsvp-mock.ts) is only used in `astro dev` without PUBLIC_RSVP_API_URL, or with PUBLIC_RSVP_MOCK=1.
+// In production without an API URL there is no form yet: the client returns 'not_configured' (never test data)
+// and the page shows the "Muy pronto" state.
 
 export type Transport = 'ida' | 'vuelta' | 'ambos' | 'no';
 export type Menu = 'adulto' | 'infantil' | 'vegetariano';
@@ -21,7 +21,7 @@ export interface Invitation {
   weekend: boolean;
 }
 
-/** Cuerpo de la respuesta vigente: igual que el POST sin `code`. */
+/** Body of the current response: same as the POST body without `code`. */
 export interface ResponseBody {
   attending: boolean;
   people: Person[];
@@ -49,21 +49,21 @@ export type ApiResponse =
   | { ok: true; savedAt: string; weekend: boolean }
   | { ok: false; error: ApiErrorCode; details?: string };
 
-/** Datos del contenido que necesita el cliente (y el mock para aplicar el plazo). */
+/** Content data the client needs (and the mock, to apply the deadline). */
 export interface ApiContext {
-  /** Fecha límite en ISO 8601, desde site.md (rsvpDeadline). */
+  /** Deadline in ISO 8601, from site.md (rsvpDeadline). */
   deadline: string;
 }
 
 const API_URL: string = (import.meta.env.PUBLIC_RSVP_API_URL as string | undefined) ?? '';
 const TIMEOUT_MS = 15_000;
 
-/** Mock solo si se fuerza con PUBLIC_RSVP_MOCK=1, o en desarrollo cuando no hay API. */
+/** Mock only when forced with PUBLIC_RSVP_MOCK=1, or in development when there is no API. */
 function useMock(): boolean {
   return import.meta.env.PUBLIC_RSVP_MOCK === '1' || (import.meta.env.DEV && !API_URL);
 }
 
-/** True en producción sin PUBLIC_RSVP_API_URL y sin mock: el RSVP todavía no está disponible ("Muy pronto"). */
+/** True in production without PUBLIC_RSVP_API_URL and without the mock: RSVP is not available yet ("Muy pronto"). */
 export function rsvpNotConfigured(): boolean {
   return !useMock() && !API_URL;
 }

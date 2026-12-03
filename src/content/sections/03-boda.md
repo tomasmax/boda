@@ -1,33 +1,33 @@
 ---
 # -----------------------------------------------------------------------------
-# 03 · La boda (horario).
-# Cómo editar:
-# - timeline: cuatro pasos, en orden. Cada paso tiene:
-#     time   hora, p. ej. "16:20"
-#     icon   uno de: llegada | ceremonia | banquete | fiesta
-#     title  nombre del paso
-#     text   descripción corta
-# - note: aviso bajo el horario (opcional; ahora no se usa).
-# - El texto de abajo (después del segundo ---) es la introducción de la sección.
+# 03 · The wedding (schedule).
+# How to edit:
+# - timeline: four steps, in order. Each step has:
+#     time   time, e.g. "16:20"
+#     icon   one of: arrival | ceremony | banquet | party
+#     title  name of the step
+#     text   short description
+# - note: notice under the schedule (optional; currently unused).
+# - The text below (after the second ---) is the introduction of the section.
 # -----------------------------------------------------------------------------
 title: "La boda"
 headline: "Les recomendamos llegar con algo de tiempo para disfrutar del día sin prisas."
 align: center
 timeline:
   - time: "16:20"
-    icon: llegada
+    icon: arrival
     title: "Llegada"
     text: "Llegamos, nos saludamos y buscamos sitio."
   - time: "17:00"
-    icon: ceremonia
+    icon: ceremony
     title: "Ceremonia"
     text: "El momento del sí."
   - time: "18:00"
-    icon: banquete
+    icon: banquet
     title: "Banquete"
     text: "Comida, bebida, sobremesa y tiempo para encontrarnos con todo el mundo."
   - time: "22:00"
-    icon: fiesta
+    icon: party
     title: "Fiesta"
     text: "Y a partir de aquí, veremos hasta dónde llegamos."
 ---

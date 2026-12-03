@@ -2,25 +2,19 @@
 import { defineConfig, fontProviders } from 'astro/config';
 
 /*
- * Dónde vive el sitio. Por defecto, la ruta /boda de www.tomasmadariaga.com (GitHub Pages).
- * Se pueden cambiar sin tocar el código, con variables de entorno (también en el workflow de despliegue,
- * donde las variables vacías caen al valor por defecto):
- *
- *   SITE_URL=https://www.tomasmadariaga.com   BASE_PATH=/boda   (por defecto)
- *
- * Para mover la web al subdominio boda.irlanda.tomasmadariaga.com:
- *   SITE_URL=https://boda.irlanda.tomasmadariaga.com   BASE_PATH=/
- *   y crear public/CNAME con una sola línea: boda.irlanda.tomasmadariaga.com
- *   (README, sección "Mover la web a su subdominio"). Sin CNAME, GitHub Pages pierde el dominio.
+ * Where the site lives. Default: the boda.irlanda.tomasmadariaga.com subdomain (GitHub Pages
+ * custom domain, see public/CNAME). Override with the SITE_URL and BASE_PATH repository variables, e.g.
+ *   SITE_URL=https://www.tomasmadariaga.com   BASE_PATH=/boda   (old sub-path setup, needs public/CNAME removed)
  */
-const site = process.env.SITE_URL || 'https://www.tomasmadariaga.com';
-const base = process.env.BASE_PATH || '/boda';
+
+const site = process.env.SITE_URL || 'https://boda.irlanda.tomasmadariaga.com';
+const base = process.env.BASE_PATH || '/';
 
 // https://astro.build/config
 export default defineConfig({
   site,
   base,
-  // Las URLs con y sin barra final sirven la misma página (GitHub Pages redirige según el caso).
+  // URLs with and without a trailing slash serve the same page (GitHub Pages redirects depending on the case).
   trailingSlash: 'ignore',
   fonts: [
     {

@@ -1,16 +1,16 @@
 ---
 # -----------------------------------------------------------------------------
-# 05 · Viaje y alojamiento.
-# Cómo editar:
-# - feature: bloque destacado del pueblo (la foto de Cardona va en el componente).
-#     title  nombre del bloque, p. ej. "Pueblo de Cardona"
-#     text   descripción corta
-#     link   enlace: label (texto visible) y url (https://...). Se abre en una pestaña nueva.
-# - stays: tarjetas de alojamiento, en dos columnas en escritorio. Cada una tiene:
-#     name   nombre del hotel u hostal (se muestra en script)
-#     text   descripción corta
-#     link   enlace: label (texto visible) y url (https://...). Se abre en una pestaña nueva.
-# - El texto de abajo (después del segundo ---) es la nota final de la sección.
+# 05 · Travel and accommodation.
+# How to edit:
+# - feature: highlighted block about the village (the Cardona photo lives in the component).
+#     title  name of the block, e.g. "Pueblo de Cardona"
+#     text   short description
+#     link   link: label (visible text) and url (https://...). Opens in a new tab.
+# - stays: accommodation cards, in two columns on desktop. Each one has:
+#     name   name of the hotel or hostel (shown in script)
+#     text   short description
+#     link   link: label (visible text) and url (https://...). Opens in a new tab.
+# - The text below (after the second ---) is the closing note of the section.
 # -----------------------------------------------------------------------------
 title: "Viaje & alojamiento"
 headline: "Dónde alojarse"

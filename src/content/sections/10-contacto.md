@@ -1,15 +1,15 @@
 ---
 # -----------------------------------------------------------------------------
-# 10 · Contacto.
-# Cómo editar:
-# - El texto de abajo (después del segundo ---) es la introducción de la sección.
-#   La web no muestra datos de contacto (correo ni teléfono).
+# 10 · Contact.
+# How to edit:
+# - The text below (after the second ---) is the introduction of the section.
+#   The site does not show contact details (email or phone).
 # -----------------------------------------------------------------------------
 title: "Contacto"
 headline: "¿Alguna duda?"
 align: left
 ---
 
-Si necesitan ayuda con el alojamiento, transporte o cualquier información relacionada con la boda, escríbannos: estaremos encantados de ayudarles.
+Si necesitan ayuda con el alojamiento, transporte o cualquier información relacionada con la boda, pregúntennos lo que necesiten: estaremos encantados de ayudarles.
 
 Más cerca de la fecha compartiremos también un contacto específico para cualquier incidencia durante el día de la boda.

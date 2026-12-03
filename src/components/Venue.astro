@@ -1,59 +1,59 @@
 ---
 /*
- * Lugar y fecha: collage de tres fotos impresas sobre un álbum (aérea, piscina y patio) y los datos de la boda.
- * Fecha y hora salen de site.md (weddingDate) y de la ceremonia de 03-boda.md; el lugar y el enlace, de 02-lugar.md.
+ * Venue and date: a collage of three printed photos on an album (aerial, pool and patio) and the wedding details.
+ * Date and time come from site.md (weddingDate) and the ceremony in 03-boda.md; the venue and link come from 02-lugar.md.
  *
- * Collage: el contenedor tiene relación de aspecto fija (reserva su altura) y las fotos se colocan con
- * posiciones en cqi (% del ancho del collage). Escritorio (≥ 900 px): la aérea al fondo y las dos cuadradas
- * solapadas. Móvil: la aérea a todo el ancho y las cuadradas debajo, cada una con su cinta.
+ * Collage: the container has a fixed aspect ratio (it reserves its height) and the photos are placed with
+ * positions in cqi (% of the collage width). Desktop (≥ 900 px): the aerial at the back and the two squares
+ * overlapping. Mobile: the aerial full width and the squares below, each with its tape.
  *
- * Movimiento (solo con reduced-motion: no-preference; si no, es el estado final):
- *   al entrar en pantalla (una vez, con IntersectionObserver) las cuadradas se asientan (700 ms, desfase 150 ms)
- *   y cada cinta se pega al terminar su foto (250 ms). Solo transform, sin opacidad.
- * Escritorio con ratón: la foto en hover se endereza 1,5° y sube 4 px (200 ms).
+ * Motion (only with reduced-motion: no-preference; otherwise it is the final state):
+ *   on entering the screen (once, with IntersectionObserver) the squares settle (700 ms, 150 ms offset)
+ *   and each tape sticks when its photo finishes (250 ms). Transform only, no opacity.
+ * Desktop with a mouse: the photo on hover straightens 1.5° and rises 4 px (200 ms).
  */
 import { Picture } from 'astro:assets';
 import { getCollection, getEntry, render } from 'astro:content';
 import Section from './Section.astro';
-import lugarImg from '../assets/lugar-casa-miralles.png';
-import piscinaImg from '../assets/casa-miralles-piscina.webp';
-import patioImg from '../assets/casa-miralles-patio.webp';
-import cinta from '../assets/hero-cinta.png';
+import venueImg from '../assets/venue-aerial.png';
+import poolImg from '../assets/venue-pool.webp';
+import patioImg from '../assets/venue-patio.webp';
+import tape from '../assets/hero-tape.png';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
-const lugar = await getEntry('sections', '02-lugar');
-if (!lugar) throw new Error('Falta src/content/sections/02-lugar.md');
-const boda = await getEntry('sections', '03-boda');
-const ceremonia = boda?.data.timeline.find((item) => item.icon === 'ceremonia')?.time;
+const venue = await getEntry('sections', '02-lugar');
+if (!venue) throw new Error('Missing src/content/sections/02-lugar.md');
+const wedding = await getEntry('sections', '03-boda');
+const ceremony = wedding?.data.timeline.find((item) => item.icon === 'ceremony')?.time;
 
-const fecha = new Intl.DateTimeFormat('es-ES', {
+const dateText = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 }).format(site.data.weddingDate);
 
-// Si el enlace aún no es una URL https, se usa la búsqueda de Google Maps por el nombre del lugar.
+// If the link is not an https URL yet, the Google Maps search by venue name is used.
 const fallbackMaps = 'https://www.google.com/maps/search/?api=1&query=Casa+Miralles+Cardona';
-const mapsHref = lugar.data.mapsUrl?.startsWith('https://') ? lugar.data.mapsUrl : fallbackMaps;
-const placeName = lugar.data.placeName ?? site.data.place;
-const hasBody = lugar.body?.trim().length ? true : false;
-const { Content } = hasBody ? await render(lugar) : { Content: null };
+const mapsHref = venue.data.mapsUrl?.startsWith('https://') ? venue.data.mapsUrl : fallbackMaps;
+const placeName = venue.data.placeName ?? site.data.place;
+const hasBody = venue.body?.trim().length ? true : false;
+const { Content } = hasBody ? await render(venue) : { Content: null };
 
-// Anchuras de imagen: 400 / 700 / 1000 px. Los `sizes` siguen las posiciones del collage (ver estilos).
+// Image widths: 400 / 700 / 1000 px. The `sizes` follow the collage positions (see styles).
 const PHOTO_WIDTHS = [400, 700, 1000];
 const TAPE_WIDTHS = [200, 320];
 ---
 
-<Section id="lugar" title={lugar.data.title} align={lugar.data.align} wide>
-  <div class="lugar">
+<Section id="lugar" title={venue.data.title} align={venue.data.align} wide>
+  <div class="venue">
     <div class="collage" data-collage>
       <figure class="shot shot--base">
         <div class="print">
           <Picture
-            src={lugarImg}
+            src={venueImg}
             formats={['avif', 'webp']}
             fallbackFormat="webp"
             widths={PHOTO_WIDTHS}
@@ -64,12 +64,23 @@ const TAPE_WIDTHS = [200, 320];
             class="print-img"
           />
         </div>
+        <Picture
+          src={tape}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={TAPE_WIDTHS}
+          sizes="(min-width: 900px) min(11vw, 190px), calc((100vw - 48px) * 0.21)"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="tape tape--base"
+        />
       </figure>
 
-      <figure class="shot shot--sq shot--piscina">
+      <figure class="shot shot--sq shot--pool">
         <div class="print">
           <Picture
-            src={piscinaImg}
+            src={poolImg}
             formats={['avif', 'webp']}
             fallbackFormat="webp"
             widths={PHOTO_WIDTHS}
@@ -81,7 +92,7 @@ const TAPE_WIDTHS = [200, 320];
           />
         </div>
         <Picture
-          src={cinta}
+          src={tape}
           formats={['avif', 'webp']}
           fallbackFormat="webp"
           widths={TAPE_WIDTHS}
@@ -89,7 +100,7 @@ const TAPE_WIDTHS = [200, 320];
           alt=""
           loading="lazy"
           decoding="async"
-          class="tape tape--piscina"
+          class="tape tape--pool"
         />
       </figure>
 
@@ -108,7 +119,7 @@ const TAPE_WIDTHS = [200, 320];
           />
         </div>
         <Picture
-          src={cinta}
+          src={tape}
           formats={['avif', 'webp']}
           fallbackFormat="webp"
           widths={TAPE_WIDTHS}
@@ -121,12 +132,12 @@ const TAPE_WIDTHS = [200, 320];
       </figure>
     </div>
 
-    <div class="lugar-info">
+    <div class="venue-info">
       <div class="field">
         <p class="field-label">FECHA</p>
         <p class="field-value">
-          {fecha}
-          {ceremonia && <span class="field-time"> · {ceremonia}</span>}
+          {dateText}
+          {ceremony && <span class="field-time"> · {ceremony}</span>}
         </p>
       </div>
 
@@ -146,20 +157,20 @@ const TAPE_WIDTHS = [200, 320];
         </div>
       )}
 
-      {lugar.data.parking && <p class="parking">{lugar.data.parking}</p>}
+      {venue.data.parking && <p class="parking">{venue.data.parking}</p>}
     </div>
   </div>
 </Section>
 
 <style>
-  .lugar {
+  .venue {
     display: grid;
     gap: var(--space-7);
   }
 
-  /* Collage. Móvil por defecto; escritorio en el media query de abajo.
-     container-type hace que cqi sea el ancho del collage. La altura sale de aspect-ratio,
-     así que la sección reserva el espacio y nada se sale hacia la siguiente. */
+  /* Collage. Mobile by default; desktop in the media query below.
+     container-type makes cqi the width of the collage. The height comes from aspect-ratio,
+     so the section reserves the space and nothing spills into the next one. */
   .collage {
     position: relative;
     container-type: inline-size;
@@ -172,9 +183,9 @@ const TAPE_WIDTHS = [200, 320];
     transform: rotate(var(--r, 0deg));
   }
 
-  /* Foto impresa: marco marfil fino, sin sombra */
+  /* Printed photo: thin ivory frame, no shadow */
   .print {
-    padding: 7px;
+    padding: 4px;
     background: var(--c-ink);
   }
 
@@ -193,18 +204,18 @@ const TAPE_WIDTHS = [200, 320];
     aspect-ratio: 1;
   }
 
-  /* Cinta: la de la portada, en la parte de arriba de cada foto cuadrada, centrada y ligeramente girada */
+  /* Tape: the one from the cover, at the top of each square photo, centred and slightly rotated */
   .tape {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 50%;
     inline-size: 44%;
     block-size: auto;
-    transform: translate(-50%, -50%) rotate(var(--tr, 0deg));
+    transform: translate(-50%, var(--ty, -58%)) rotate(var(--tr, 0deg));
     z-index: 2;
   }
 
-  /* Móvil: aérea a todo el ancho; las cuadradas, lado a lado, solapadas entre sí y ~12 % sobre el borde inferior */
+  /* Mobile: aerial full width; the squares side by side, overlapping each other and ~12 % over the bottom edge */
   .shot--base {
     inset-block-start: 0;
     inset-inline-start: 0;
@@ -212,7 +223,13 @@ const TAPE_WIDTHS = [200, 320];
     z-index: 1;
   }
 
-  .shot--piscina {
+  /* Aerial is wider: a shorter tape relative to its width */
+  .shot--base .tape {
+    inline-size: 24%;
+    --tr: -2deg;
+  }
+
+  .shot--pool {
     inset-block-start: 61cqi;
     inset-inline-start: 3cqi;
     inline-size: 48cqi;
@@ -232,7 +249,7 @@ const TAPE_WIDTHS = [200, 320];
     --tr: 3deg;
   }
 
-  .lugar-info {
+  .venue-info {
     display: grid;
     align-content: start;
     gap: var(--space-5);
@@ -292,10 +309,10 @@ const TAPE_WIDTHS = [200, 320];
     color: var(--c-ink-2);
   }
 
-  /* Escritorio: collage a la izquierda (~57 % del ancho) y texto a la derecha, centrados en vertical */
+  /* Desktop: collage on the left (~57 % of the width) and text on the right, vertically centred */
   @media (min-width: 900px) {
-    .lugar {
-      /* Collage takes ~2/3 of the row and grows with the viewport;
+    .venue {
+      /* The collage takes ~2/3 of the row and grows with the viewport;
          the text column keeps a readable minimum. */
       grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
       align-items: center;
@@ -326,8 +343,8 @@ const TAPE_WIDTHS = [200, 320];
       --tr: 3deg;
     }
 
-    /* Piscina: lower-right, sticking out only slightly past the aerial's right edge */
-    .shot--piscina {
+    /* Pool: lower-right, sticking out only slightly past the aerial's right edge */
+    .shot--pool {
       inset-block-start: 57cqi;
       inset-inline-start: 49cqi;
       inline-size: 44cqi;
@@ -339,13 +356,17 @@ const TAPE_WIDTHS = [200, 320];
     .tape {
       inline-size: 44%;
     }
+
+    .shot--base .tape {
+      inline-size: 22%;
+    }
   }
 
-  /* Movimiento: solo con reduced-motion: no-preference y tras la entrada en pantalla (clase .is-in).
-     Sin la clase, las fotos están en su posición final. Los estados de "from" solo se aplican durante la animación
-     (fill "backwards"), así que el hover de escritorio funciona después. */
+  /* Motion: only with reduced-motion: no-preference and after entering the screen (.is-in class).
+     Without the class, the photos sit at their final position. The "from" states only apply during the animation
+     (fill "backwards"), so desktop hover works afterwards. */
   @media (prefers-reduced-motion: no-preference) {
-    .collage.is-in .shot--piscina {
+    .collage.is-in .shot--pool {
       animation: shot-settle 700ms var(--ease-settle) 0ms backwards;
     }
 
@@ -353,22 +374,22 @@ const TAPE_WIDTHS = [200, 320];
       animation: shot-settle 700ms var(--ease-settle) 150ms backwards;
     }
 
-    .collage.is-in .tape--piscina {
-      animation: tape-stick 250ms var(--ease-out) 700ms backwards;
+    .collage.is-in .tape--pool {
+      animation: venue-tape-stick 250ms var(--ease-out) 700ms backwards;
     }
 
     .collage.is-in .tape--patio {
-      animation: tape-stick 250ms var(--ease-out) 850ms backwards;
+      animation: venue-tape-stick 250ms var(--ease-out) 850ms backwards;
     }
   }
 
-  /* Hover (solo ratón, solo escritorio, sin movimiento reducido): se endereza y sube 4 px */
+  /* Hover (mouse only, desktop only, no reduced motion): straightens and rises 4 px */
   @media (hover: hover) and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
     .shot--sq {
       transition: transform var(--motion-200) var(--ease-out);
     }
 
-    .shot--piscina:hover {
+    .shot--pool:hover {
       transform: rotate(-1.5deg) translateY(-4px);
     }
 
@@ -386,12 +407,12 @@ const TAPE_WIDTHS = [200, 320];
     }
   }
 
-  @keyframes tape-stick {
+  @keyframes venue-tape-stick {
     from {
-      transform: translate(-50%, -50%) rotate(var(--tr)) scale(1.06);
+      transform: translate(-50%, var(--ty, -58%)) rotate(var(--tr)) scale(1.06);
     }
     to {
-      transform: translate(-50%, -50%) rotate(var(--tr)) scale(1);
+      transform: translate(-50%, var(--ty, -58%)) rotate(var(--tr)) scale(1);
     }
   }
 </style>
@@ -399,7 +420,7 @@ const TAPE_WIDTHS = [200, 320];
 <script>
   import { onPage } from '../scripts/page';
 
-  // Dispara la entrada del collage una sola vez, al verlo. Sin movimiento reducido no hace nada.
+  // Triggers the collage entrance once, when it is seen. With reduced motion it does nothing.
   onPage(() => {
     const root = document.querySelector<HTMLElement>('[data-collage]');
     if (!root) return;

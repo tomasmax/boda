@@ -2,15 +2,15 @@
 
 Wedding website for Irlanda & Tomas: **26 June 2027**, Casa Miralles (Catalunya).
 
-- **Live URL:** https://www.tomasmadariaga.com/boda/
+- **Live URL:** https://boda.irlanda.tomasmadariaga.com/
 - **Language:** the content is in Spanish (the couple's text lives in `src/content/`).
 
 ## What it is
 
 A static site with:
 
-- **Public page** (`/boda/`): one scrolling page with the sections (hero, countdown, venue, schedule, dress code, stays, transport, RSVP teaser, gifts, FAQ, contact).
-- **RSVP** (`/boda/rsvp/?c=CODE`): each invitation has its own code. Guests confirm attendance, companions, menus, transport and a few details. Answers are saved in a Google Sheet by an Apps Script web app, which also sends a notification email.
+- **Public page** (`/`): one scrolling page with the sections (hero, countdown, venue, schedule, dress code, stays, transport, RSVP teaser, gifts, FAQ, contact).
+- **RSVP** (`/rsvp/?c=CODE`): each invitation has its own code. Guests confirm attendance, companions, menus, transport and a few details. Answers are saved in a Google Sheet by an Apps Script web app, which also sends a notification email.
 - **Private weekend page**: not linked from anywhere. Its link appears only in the RSVP confirmation of invitations that include the weekend.
 - **Privacy**: every page is `noindex, nofollow, noarchive`, including the 404 page.
 
@@ -104,11 +104,11 @@ One-time repository setup: Settings → Pages → Source: **GitHub Actions**.
 
 Repository variables (Settings → Secrets and variables → Actions → Variables). All are optional; an empty value falls back to the default in `astro.config.mjs`.
 
-| Variable              | Default                          | Purpose                                                                                            |
-| --------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `PUBLIC_RSVP_API_URL` | (empty)                          | URL of the Apps Script web app. Empty: `/rsvp` shows "Muy pronto" and the workflow adds a warning. |
-| `SITE_URL`            | `https://www.tomasmadariaga.com` | Origin used for absolute URLs (Open Graph image, page URLs).                                       |
-| `BASE_PATH`           | `/boda`                          | Path where the site lives.                                                                         |
+| Variable              | Default                                   | Purpose                                                                                            |
+| --------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `PUBLIC_RSVP_API_URL` | (empty)                                   | URL of the Apps Script web app. Empty: `/rsvp` shows "Muy pronto" and the workflow adds a warning. |
+| `SITE_URL`            | `https://boda.irlanda.tomasmadariaga.com` | Origin used for absolute URLs (Open Graph image, page URLs).                                       |
+| `BASE_PATH`           | `/`                                       | Path where the site lives.                                                                         |
 
 `PUBLIC_*` variables are inlined when the site is built. If you change `PUBLIC_RSVP_API_URL`, run the workflow again.
 
@@ -116,19 +116,18 @@ Repository variables (Settings → Secrets and variables → Actions → Variabl
 
 The Google Sheet and the Apps Script web app are described in [`apps-script/README.md`](apps-script/README.md) (in Spanish, written for the couple). The request and response contract is in [`docs/rsvp-api.md`](docs/rsvp-api.md).
 
-## Moving the site to its own subdomain
+## Custom domain
 
-Target: `https://boda.irlanda.tomasmadariaga.com/`, served from the root of that subdomain.
+The site is served at `https://boda.irlanda.tomasmadariaga.com/`:
 
-1. DNS for `tomasmadariaga.com`: add `CNAME boda.irlanda → tomasmax.github.io`.
-2. Repository variables: `SITE_URL=https://boda.irlanda.tomasmadariaga.com` and `BASE_PATH=/`.
-3. Add `public/CNAME` with one line, the bare host name: `boda.irlanda.tomasmadariaga.com`. It is not in the repository on purpose, because GitHub Pages reads it as the custom domain of the site it belongs to. Without this file, the next Actions deploy can reset the custom domain.
-4. Settings → Pages → Custom domain: `boda.irlanda.tomasmadariaga.com`. When the DNS check passes, enable **Enforce HTTPS** (it can take up to 24 hours).
-5. Run the deploy workflow again so the build uses the new values.
+- DNS (GoDaddy, `tomasmadariaga.com`): `CNAME boda.irlanda → tomasmax.github.io`.
+- `public/CNAME` holds the bare host name, and Settings → Pages → Custom domain is set to the same value with **Enforce HTTPS**.
+- The defaults in `astro.config.mjs` already point to this domain, so no `SITE_URL`/`BASE_PATH` variables are needed.
+- `SITE` in `apps-script/Code.gs` must match it (it builds the personal links in the sheet).
 
 ## Privacy
 
-- `noindex, nofollow, noarchive` is set on every page with a meta tag. That is the real protection: crawlers that are blocked from a page never see the tag, so `robots.txt` (`Disallow: /`) is only a courtesy. It is also only read at the domain root, so at `/boda/` crawlers ignore it.
+- `noindex, nofollow, noarchive` is set on every page with a meta tag. That is the real protection: crawlers that are blocked from a page never see the tag, so `robots.txt` (`Disallow: /`) is only a courtesy.
 - No guest data is stored in the repository. Responses live in the Google Sheet.
 - Notification recipients are stored in the Apps Script **Script Properties** (`NOTIFY_TO`), never in the code or the workflow.
 - The weekend details and gift account details are in the repository's Markdown, as decided. They are not linked from the public pages except where noted above.

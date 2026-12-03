@@ -1,8 +1,8 @@
 /*
- * La boda (línea de tiempo):
- * - Con animation-timeline: view() el CSS dibuja la línea y sube los pasos ligado al scroll.
- * - Sin ese soporte, este script añade .is-in al verla (data-anim="io" activa las reglas de respaldo).
- * Sin reduced-motion: nada de esto se activa; el contenido se ve completo desde el inicio.
+ * Wedding timeline:
+ * - With animation-timeline: view(), CSS draws the line and raises the steps, tied to scroll.
+ * - Without that support, this script adds .is-in when it comes into view (data-anim="io" enables the fallback rules).
+ * Without reduced-motion none of this is enabled; the content is fully visible from the start.
  */
 import { onPage } from './page';
 

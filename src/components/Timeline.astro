@@ -1,26 +1,26 @@
 ---
 /*
- * La boda: los cuatro momentos del día (llegada, ceremonia, banquete, fiesta) con su icono y su hora.
- * Escritorio: cuatro columnas iguales y una línea que une los centros de los iconos.
- * Móvil: lista vertical con la línea a la izquierda.
- * Movimiento (solo con reduced-motion: no-preference): la línea se dibuja y cada paso sube con el scroll
- * (animation-timeline: view()), o al entrar en pantalla si no hay soporte. Los iconos son estáticos.
+ * The wedding day: the four moments (arrival, ceremony, banquet, party) with their icon and time.
+ * Desktop: four equal columns and a line joining the centres of the icons.
+ * Mobile: a vertical list with the line on the left.
+ * Motion (only with reduced-motion: no-preference): the line draws and each step rises with the scroll
+ * (animation-timeline: view()), or when it enters the screen if there is no support. The icons are static.
  */
 import { getEntry } from 'astro:content';
 import Section from './Section.astro';
-import { Llegada, Ceremonia, Banquete, Fiesta } from './icons';
+import { Arrival, Ceremony, Banquet, Party } from './icons';
 
-const boda = await getEntry('sections', '03-boda');
-if (!boda) throw new Error('Falta src/content/sections/03-boda.md');
+const wedding = await getEntry('sections', '03-boda');
+if (!wedding) throw new Error('Missing src/content/sections/03-boda.md');
 
-const icons = { llegada: Llegada, ceremonia: Ceremonia, banquete: Banquete, fiesta: Fiesta } as const;
-const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
+const icons = { arrival: Arrival, ceremony: Ceremony, banquet: Banquet, party: Party } as const;
+const ICON_HEIGHT = 104; // matches --size-icon in tokens.css
 ---
 
-<Section id="boda" title={boda.data.title} align={boda.data.align} headline={boda.data.headline}>
+<Section id="boda" title={wedding.data.title} align={wedding.data.align} headline={wedding.data.headline}>
   <div class="tl" data-timeline>
     <ol class="tl-list">
-      {boda.data.timeline.map((item, i) => {
+      {wedding.data.timeline.map((item, i) => {
         const Icon = icons[item.icon];
         return (
           <li class="tl-item" data-icon={item.icon} style={`--i:${i}`}>
@@ -36,7 +36,7 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
     </ol>
   </div>
 
-  {boda.data.note && <p class="tl-note">{boda.data.note}</p>}
+  {wedding.data.note && <p class="tl-note">{wedding.data.note}</p>}
 </Section>
 
 <style>
@@ -47,7 +47,7 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
     text-align: center;
   }
 
-  /* Línea que une los centros de los iconos */
+  /* Line joining the centres of the icons */
   .tl-list::before {
     content: '';
     position: absolute;
@@ -80,7 +80,7 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
     inline-size: auto;
   }
 
-  /* El global de imágenes limita a 100 % de la columna: el Banquete (más ancho) necesita su proporción natural */
+  /* The global image rule caps images at 100 % of the column: the Banquet (wider) needs its natural ratio */
   .tl-icon :global(img) {
     max-inline-size: none;
   }
@@ -118,7 +118,7 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
     margin-inline: auto;
   }
 
-  /* Línea que se dibuja con el scroll (navegadores con animation-timeline) */
+  /* Line drawn with the scroll (browsers with animation-timeline) */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .tl-list::before {
@@ -134,7 +134,7 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
       }
     }
 
-    /* Respaldo sin animation-timeline: se activa al entrar en pantalla (ver timeline.ts) */
+    /* Fallback without animation-timeline: activated when it enters the screen (see timeline.ts) */
     [data-anim='io'] .tl-list::before {
       transform: scaleX(0);
       transition: transform 1200ms var(--ease-out);
@@ -179,7 +179,7 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
     }
   }
 
-  /* Móvil: lista vertical, la línea baja por la izquierda, todo alineado a la izquierda */
+  /* Mobile: vertical list, the line runs down the left, everything left-aligned */
   @media (max-width: 767.98px) {
     .tl-list {
       display: flex;
@@ -213,8 +213,8 @@ const ICON_HEIGHT = 104; // coincide con --size-icon en tokens.css
       inline-size: 4rem;
     }
 
-    /* El Banquete es una imagen con proporción propia: sin esto, a 4 rem de columna se sale ~33 px por la derecha.
-       Se limita al ancho de la columna y la altura sigue la proporción (centrado en vertical). */
+    /* The Banquet is an image with its own ratio: without this, at a 4 rem column it overflows ~33 px to the right.
+       It is capped to the column width and the height follows the ratio (vertically centred). */
     .tl-icon :global(img) {
       max-inline-size: 100%;
       block-size: auto;

@@ -1,69 +1,59 @@
 ---
 /*
- * Portada: nombres, tira de fotomatón con cinta, fecha y lugar, y la intro.
- * Secuencia de entrada (solo con reduced-motion: no-preference; si no, es el estado final):
- *   0,0 s  los nombres se escriben de izquierda a derecha (clip-path)
- *   0,3 s  la tira se asienta (solo rotación y desplazamiento, 0,7 s)
- *   1,0 s  la cinta se pega (escala y opacidad)
- *   1,0 s  las seis fotos se revelan una a una (velo marfil de 0,55 que se funde, 120 ms de desfase)
- * Todo termina antes de 2,2 s.
+ * Cover: names, photobooth strip with tape, date and place, and the intro.
+ * Entry sequence (only with reduced-motion: no-preference; otherwise it is the final state):
+ *   0.0 s  the names are written from left to right (clip-path)
+ *   0.3 s  the strip settles (rotation and translation only, 0.7 s)
+ *   1.0 s  the tape sticks (scale and opacity)
+ *   1.0 s  the four photos are revealed one by one (ivory veil of 0.55 that fades, 120 ms offset)
+ * Everything ends before 2.2 s.
  */
 import { Picture } from 'astro:assets';
 import { getCollection, getEntry, render } from 'astro:content';
-import fotomaton from '../assets/hero-fotomaton.png';
-import cinta from '../assets/hero-cinta.png';
+import photobooth from '../assets/hero-photobooth.png';
+import tape from '../assets/hero-tape.png';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
 const hero = await getEntry('sections', '01-hero');
-if (!hero?.data.hero) throw new Error('Falta el bloque hero en src/content/sections/01-hero.md');
+if (!hero?.data.hero) throw new Error('Missing el bloque hero en src/content/sections/01-hero.md');
 const { Content } = await render(hero);
 const { statement, dateDisplay, region } = hero.data.hero;
+// Deadline in ISO for the API client (the mock uses it to apply the deadline).
+const deadline = site.data.rsvpDeadline.toISOString();
 
 /*
- * Las seis fotos del fotomatón dentro de la imagen original (1170 × 1345 px), en orden de revelado.
- * Cada polígono va en píxeles de la imagen; aquí se convierte a porcentaje para que escale con ella.
- * Orden: primera fila (izquierda, derecha), segunda, tercera.
+ * The four photobooth frames inside the image (1148 × 1318 px), in reveal order.
+ * Each polygon is in image pixels; here it is converted to percentages so it scales with the image.
+ * Order: top row (left, right), then bottom row. Update these if the strip image changes.
  */
-const IMG_W = 1170;
-const IMG_H = 1345;
+const IMG_W = 1148;
+const IMG_H = 1318;
 const photoCells: Array<Array<[number, number]>> = [
   [
-    [142, 82],
-    [506, 52],
-    [568, 500],
-    [210, 520],
+    [80, 22],
+    [582, 41],
+    [558, 648],
+    [56, 632],
   ],
   [
-    [545, 58],
-    [878, 32],
-    [930, 505],
-    [560, 525],
+    [595, 25],
+    [1083, 11],
+    [1107, 628],
+    [609, 642],
   ],
   [
-    [210, 520],
-    [568, 500],
-    [612, 965],
-    [258, 988],
+    [53, 639],
+    [568, 658],
+    [563, 1296],
+    [12, 1275],
   ],
   [
-    [562, 528],
-    [930, 505],
-    [998, 978],
-    [608, 985],
-  ],
-  [
-    [258, 988],
-    [612, 965],
-    [655, 1318],
-    [322, 1338],
-  ],
-  [
-    [612, 990],
-    [1000, 982],
-    [1048, 1298],
-    [660, 1322],
+    [609, 648],
+    [1111, 634],
+    [1136, 1292],
+    [624, 1306],
   ],
 ];
 const polygon = (pts: Array<[number, number]>) =>
@@ -71,38 +61,53 @@ const polygon = (pts: Array<[number, number]>) =>
 const cells = photoCells.map(polygon);
 ---
 
-<section id="inicio" class="hero">
-  <h1 class="names" transition:name="couple-names">
+<section id="inicio" class="hero" data-hero>
+  <!-- data-astro-rerun: without it, Astro treats the script as already run when navigating (same text) and never sets data-guest again. -->
+  <script is:inline data-astro-rerun>
+    // Before the first paint: with ?c= (personal link) it reserves the greeting slot. Same rule as readGuestCode.
+    (function () {
+      const c = new URLSearchParams(location.search).get('c');
+      document.documentElement.toggleAttribute('data-guest', !!c && /^[A-Za-z0-9_-]{1,40}$/.test(c.trim()));
+    })();
+  </script>
+
+  <p class="greeting" data-greeting data-deadline={deadline}></p>
+
+  <h1 class="names" style="view-transition-name: couple-names">
     {site.data.coupleNames}
   </h1>
 
   <div class="stage">
-    <div class="strip">
-      <div class="photo">
-        <Picture
-          src={fotomaton}
-          formats={['avif', 'webp']}
-          widths={[400, 660, 990]}
-          sizes="(min-width: 768px) 416px, 62vw"
-          alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
-          loading="eager"
-          fetchpriority="high"
-          class="photo-img"
-        />
-        {cells.map((clip, i) => (
-          <span class="cell" style={`--poly:${clip};--i:${i}`} aria-hidden="true" />
-        ))}
+    <div class="sway" data-hero-sway>
+      <div class="strip">
+        <div class="photo">
+          <Picture
+            src={photobooth}
+            formats={['avif', 'webp']}
+            widths={[480, 840, 1148]}
+            sizes="(min-width: 768px) 416px, 80vw"
+            fallbackFormat="webp"
+            alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
+            loading="eager"
+            fetchpriority="high"
+            class="photo-img"
+          />
+          {cells.map((clip, i) => (
+            <span class="cell" style={`--poly:${clip};--i:${i}`} aria-hidden="true" />
+          ))}
+        </div>
       </div>
+      <Picture
+        src={tape}
+        formats={['avif', 'webp']}
+        widths={[450, 800]}
+        sizes="(min-width: 768px) 215px, 45vw"
+        fallbackFormat="webp"
+        alt=""
+        loading="eager"
+        class="tape"
+      />
     </div>
-    <Picture
-      src={cinta}
-      formats={['avif', 'webp']}
-      widths={[450, 800]}
-      sizes="(min-width: 768px) 215px, 45vw"
-      alt=""
-      loading="eager"
-      class="tape"
-    />
   </div>
 
   <p class="date">{dateDisplay}</p>
@@ -118,10 +123,11 @@ const cells = photoCells.map(polygon);
 
 <style>
   .hero {
-    --strip-visible: clamp(15.5rem, 14rem + 6vw, 20.625rem); /* lo que se ve de la tira: 248 → 330 px */
-    --strip-img: calc(var(--strip-visible) * 1.262); /* la imagen incluye márgenes transparentes */
+    --strip-visible: clamp(19rem, 17rem + 7.5vw, 26rem); /* visible width of the two strips: 304 → 416 px */
+    --strip-img: var(--strip-visible); /* the image is cropped tight to the strip */
     --strip-rot: 0deg;
     --tape-rot: -1deg;
+    --fs-greeting: clamp(1.375rem, 0.5rem + 1.8vw, 2.25rem); /* greeting: ~40 % of the names' size */
 
     padding-inline: var(--gutter);
     padding-block-start: clamp(3.5rem, 2rem + 6vw, 7rem);
@@ -139,12 +145,35 @@ const cells = photoCells.map(polygon);
     text-wrap: balance;
   }
 
-  /* Tira y cinta comparten un mismo bloque de la anchura de la imagen */
+  /*
+   * Greeting for the personal link. Without ?c= it takes no space (empty paragraph, no margins).
+   * With ?c= (html[data-guest]) it reserves the line from the first paint; if there is no greeting, the gap is removed.
+   */
+  .greeting {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: var(--fs-greeting);
+    line-height: 1.2;
+    max-inline-size: none;
+  }
+
+  html[data-guest] .greeting {
+    min-block-size: calc(var(--fs-greeting) * 1.2 + var(--space-5));
+    padding-block-end: var(--space-5); /* room for the script flourishes before the names */
+  }
+
+  /* Wrapper for the strip and the tape: the pointer sway goes here (hero-tilt.ts), not on the strip */
+  .sway {
+    position: relative;
+    transform-origin: 50% 0;
+  }
+
+  /* Strip and tape share one block the width of the image */
   .stage {
     position: relative;
     inline-size: var(--strip-img);
     margin-inline: auto;
-    margin-block: clamp(2.25rem, 1.5rem + 3vw, 3.5rem) var(--space-5); /* 24 px hasta la fecha */
+    margin-block: clamp(2.25rem, 1.5rem + 3vw, 3.5rem) var(--space-5); /* 24 px down to the date */
   }
 
   .strip {
@@ -160,7 +189,7 @@ const cells = photoCells.map(polygon);
     block-size: auto;
   }
 
-  /* Velos de revelado: solo existen con movimiento permitido; si no, la foto se ve entera */
+  /* Reveal veils: only exist when motion is allowed; otherwise the photo shows whole */
   .cell {
     display: none;
   }
@@ -169,10 +198,11 @@ const cells = photoCells.map(polygon);
     position: absolute;
     inset-block-start: calc(var(--strip-img) * -0.035);
     inset-inline: 0;
-    inline-size: calc(var(--strip-visible) * 0.68);
+    inline-size: calc(var(--strip-visible) * 0.55);
     margin-inline: auto;
     height: auto;
-    transform: rotate(var(--tape-rot));
+    /* Raised so it grips the strip's top edge like the other tapes, without covering the photo */
+    transform: translateY(-34%) rotate(var(--tape-rot));
     z-index: 2;
   }
 
@@ -191,7 +221,7 @@ const cells = photoCells.map(polygon);
     font-variant-numeric: tabular-nums;
   }
 
-  /* 24 px de caja entre la fecha y el lugar (~20 px visibles): la "C" de la script sube por encima de su caja */
+  /* 24 px box between the date and the place (~20 px visible): the script "C" rises above its box */
   .place {
     margin-block-start: var(--space-5);
     font-family: var(--font-script);
@@ -226,6 +256,10 @@ const cells = photoCells.map(polygon);
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .greeting.is-in {
+      animation: greeting-in 500ms var(--ease-out) both;
+    }
+
     .names {
       animation: names-write 1400ms var(--ease-out) both;
     }
@@ -235,7 +269,7 @@ const cells = photoCells.map(polygon);
     }
 
     .tape {
-      animation: tape-stick 350ms var(--ease-out) 1000ms both;
+      animation: hero-tape-stick 350ms var(--ease-out) 1000ms both;
     }
 
     .photo-img {
@@ -256,6 +290,17 @@ const cells = photoCells.map(polygon);
   /* Negative block/start insets: the script's swashes overflow the line box,
      so the clip must extend beyond it. The final keyframe drops the clip entirely
      (fill-mode "both" would otherwise keep clipping after the animation). */
+  @keyframes greeting-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   @keyframes names-write {
     from {
       clip-path: inset(-0.6em 100% -0.6em -0.4em);
@@ -277,14 +322,14 @@ const cells = photoCells.map(polygon);
     }
   }
 
-  @keyframes tape-stick {
+  @keyframes hero-tape-stick {
     from {
       opacity: 0;
-      transform: scale(1.08) rotate(-3deg);
+      transform: translateY(-34%) scale(1.08) rotate(-3deg);
     }
     to {
       opacity: 1;
-      transform: scale(1) rotate(var(--tape-rot));
+      transform: translateY(-34%) scale(1) rotate(var(--tape-rot));
     }
   }
 
@@ -306,3 +351,8 @@ const cells = photoCells.map(polygon);
     }
   }
 </style>
+
+<script>
+  import '../scripts/hero-greeting.ts';
+  import '../scripts/hero-tilt.ts';
+</script>

@@ -1,17 +1,17 @@
 ---
 /*
- * Dress code y clima (id="dress-code"). Lee src/content/sections/04-dress-code.md.
- * Usa Section (mismo contenedor y título que el resto). Bajo el titular, dos columnas en escritorio:
- * a la izquierda el texto, el calzado y el clima (flujo normal); a la derecha la ilustración, arriba y centrada.
- * En móvil: ilustración centrada encima, y después el texto.
+ * Dress code and weather (id="dress-code"). Reads src/content/sections/04-dress-code.md.
+ * Uses Section (same container and title as the rest). Under the headline, two columns on desktop:
+ * on the left the text, footwear and weather (normal flow); on the right the illustration, top and centred.
+ * On mobile: illustration centred above, then the text.
  */
 import { getEntry, render } from 'astro:content';
 import Section from './Section.astro';
-import { Sol, Luna } from './icons';
+import { Sun, Moon } from './icons';
 import DressCodeIcon from './icons/DressCodeIcon.astro';
 
 const entry = await getEntry('sections', '04-dress-code');
-if (!entry) throw new Error('Falta src/content/sections/04-dress-code.md');
+if (!entry) throw new Error('Missing src/content/sections/04-dress-code.md');
 const { Content } = await render(entry);
 const { headline, footwear, weather } = entry.data;
 ---
@@ -39,12 +39,12 @@ const { headline, footwear, weather } = entry.data;
           <h3 class="dress__label weather__title">El clima</h3>
           <ul class="weather__cards" role="list">
             <li class="weather__card">
-              <Sol height={48} title="Sol" strokeWidth={1.25} />
+              <Sun height={48} title="Sol" strokeWidth={1.25} />
               <p class="weather__when">Tarde, hacia las 17:00</p>
               <p class="weather__temp">{weather.afternoon}</p>
             </li>
             <li class="weather__card">
-              <Luna height={48} title="Luna" strokeWidth={1.25} />
+              <Moon height={48} title="Luna" strokeWidth={1.25} />
               <p class="weather__when">Madrugada</p>
               <p class="weather__temp">{weather.night}</p>
             </li>
@@ -57,8 +57,8 @@ const { headline, footwear, weather } = entry.data;
 </Section>
 
 <style>
-  /* Móvil: ilustración centrada encima del texto (180 px de alto). El SVG va dentro de la figura:
-     el estilo con ámbito de Astro no llega a la raíz de un componente hijo, así que se apunta desde aquí. */
+  /* Mobile: illustration centred above the text (180 px tall). The SVG sits inside the figure:
+     Astro's scoped style does not reach the root of a child component, so it is targeted from here. */
   .dress__body {
     display: grid;
     gap: var(--space-6);
@@ -100,7 +100,7 @@ const { headline, footwear, weather } = entry.data;
     color: var(--c-ink-3);
     margin-block-end: var(--space-2);
   }
-  /* Escritorio: texto a la izquierda; ilustración a la derecha, arriba (alineada con el texto) y centrada en su columna */
+  /* Desktop: text on the left; illustration on the right, top (aligned with the text) and centred in its column */
   @media (min-width: 48rem) {
     .dress__body {
       grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);

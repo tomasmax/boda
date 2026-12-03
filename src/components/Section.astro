@@ -1,21 +1,21 @@
 ---
 /*
- * Envoltorio de sección compartido: ancla (id), título y subtítulo, y contenido en la ranura.
- * align decide dónde cae el título en escritorio; en móvil todo se alinea a la izquierda.
+ * Shared section wrapper: anchor (id), title and headline, and content in the slot.
+ * align decides where the title falls on desktop; on mobile everything is left-aligned.
  */
 interface Props {
   id: string;
   title: string;
   align?: 'left' | 'center' | 'right';
   headline?: string;
-  /* lead: sans de entradilla (LA BODA). statement: serif itálica grande (Dónde alojarse, Formal & colorful). */
+  /* lead: sans intro line (LA BODA). statement: large italic serif (Dónde alojarse, Formal & colorful). */
   headlineStyle?: 'lead' | 'statement';
   /* wide: on large screens the section may grow past the standard container (photo-heavy sections). */
   wide?: boolean;
 }
 
 const { id, title, align = 'left', headline, headlineStyle = 'lead', wide = false } = Astro.props;
-const titleId = `${id}-titulo`;
+const titleId = `${id}-title`;
 ---
 
 <section id={id} class="section" data-align={align} data-wide={wide || undefined} aria-labelledby={titleId}>
@@ -82,7 +82,7 @@ const titleId = `${id}-titulo`;
     margin-block-start: var(--space-5);
   }
 
-  /* Escritorio: el título cae a la izquierda, al centro o a la derecha. */
+  /* Desktop: the title falls to the left, centre or right. */
   @media (min-width: 768px) {
     .section[data-align='center'] .section-head {
       text-align: center;

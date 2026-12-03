@@ -1,8 +1,8 @@
 /*
- * Navegación fija:
- * - Fondo sólido y filete tras el primer scroll (sin desenfoque).
- * - Sección activa con IntersectionObserver (subrayado marfil).
- * - Menú móvil: overlay a pantalla completa, trampa de foco, Esc cierra y devuelve el foco.
+ * Sticky navigation:
+ * - Solid background and hairline rule after the first scroll (no blur).
+ * - Active section via IntersectionObserver (ivory underline).
+ * - Mobile menu: full-screen overlay, focus trap, Esc closes it and returns focus.
  */
 import { onPage } from './page';
 
@@ -13,15 +13,15 @@ onPage(() => {
   const cleanups: Array<() => void> = [];
   const links = Array.from(header.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
 
-  // 1) Estado sólido tras el scroll
+  // 1) Solid state after scrolling
   const onScroll = () => header.classList.toggle('is-solid', window.scrollY > 8);
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
   cleanups.push(() => window.removeEventListener('scroll', onScroll));
 
-  // 2) Sección activa: la que cruza la franja central de la pantalla.
-  // Secciones sin enlace propio que activan el enlace de otra: #boda activa "LA BODA" (#lugar).
-  const ALIASES: Record<string, string> = { boda: 'lugar' };
+  // 2) Active section: the one crossing the central band of the screen.
+  // Sections without their own link that activate another link: #dress-code activates "LA BODA" (#boda).
+  const ALIASES: Record<string, string> = { 'dress-code': 'boda' };
 
   if ('IntersectionObserver' in window) {
     const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
@@ -31,7 +31,7 @@ onPage(() => {
     const sections = Array.from(ids)
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null)
-      // En orden de documento: si varias secciones están en la franja, gana la última.
+      // In document order: if several sections are in the band, the last one wins.
       .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 
     const setActive = (key: string | null) => {
@@ -59,11 +59,11 @@ onPage(() => {
     cleanups.push(() => io.disconnect());
   }
 
-  // 3) Menú móvil
+  // 3) Mobile menu
   const toggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const overlay = header.querySelector<HTMLElement>('[data-menu]');
   const closeBtn = header.querySelector<HTMLButtonElement>('[data-menu-close]');
-  const mobile = window.matchMedia('(max-width: 767.98px)');
+  const mobile = window.matchMedia('(max-width: 1023.98px)');
 
   if (toggle && overlay && closeBtn) {
     const siblings = () =>

@@ -1,6 +1,6 @@
 ---
 /*
- * Sol: sun for the "Tarde" weather note. Single-weight outline, no fill.
+ * Sun: sun for the "Tarde" (afternoon) weather note. Single-weight outline, no fill.
  * Rays are a separate .rays group so they can rotate or pulse later.
  */
 export interface Props {
@@ -27,7 +27,7 @@ const labelled = typeof title === 'string' && title.length > 0;
   viewBox="0 0 120 120"
   width={w}
   height={height}
-  class:list={['icon icon-sol', className]}
+  class:list={['icon icon-sun', className]}
   role={labelled ? 'img' : undefined}
   aria-hidden={labelled ? undefined : 'true'}
   focusable="false"

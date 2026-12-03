@@ -1,10 +1,10 @@
 ---
 /*
- * Marcado del flujo RSVP. El controlador (src/scripts/rsvp.ts) elige la vista,
- * clona las tarjetas de persona desde <template>, valida y envía.
- * Estilos en ./rsvp.css.
- * La fecha límite llega como prop desde rsvp.astro (site.md). El controlador la lee de data-deadline.
- * El enlace a la página privada no va en el HTML: rsvp.ts lo añade tras un envío con weekend:true.
+ * Markup for the RSVP flow. The controller (src/scripts/rsvp.ts) picks the view,
+ * clones the person cards from <template>, validates and submits.
+ * Styles in ./rsvp.css.
+ * The deadline arrives as a prop from rsvp.astro (site.md). The controller reads it from data-deadline.
+ * The link to the private page is not in the HTML: rsvp.ts adds it after a submission with weekend:true.
  */
 import './rsvp.css';
 import { formatDeadline } from '../../lib/dates';
@@ -16,7 +16,7 @@ interface Props {
 
 const { deadline } = Astro.props;
 const deadlineLabel = formatDeadline(deadline);
-// Enlaces a la home (con la base del sitio) y a su sección de contacto.
+// Links to the home page (with the site base) and its contact section.
 const home = withBase('');
 const contactHref = withBase('#contacto');
 ---
@@ -29,7 +29,7 @@ const contactHref = withBase('#contacto');
   <p class="visually-hidden" aria-live="polite" data-status></p>
   <h1 class="rsvp__title">RSVP</h1>
 
-  <!-- Carga: solo aparece si tarda más de 300 ms -->
+  <!-- Loading: only shown if it takes longer than 300 ms -->
   <div class="view" data-view="loading" hidden aria-busy="true">
     <span class="visually-hidden">Cargando su invitación</span>
     <div class="sk sk--greeting" aria-hidden="true"></div>
@@ -38,7 +38,7 @@ const contactHref = withBase('#contacto');
     <div class="sk sk--card" aria-hidden="true"></div>
   </div>
 
-  <!-- Producción sin PUBLIC_RSVP_API_URL: el formulario todavía no existe -->
+  <!-- Production without PUBLIC_RSVP_API_URL: the form does not exist yet -->
   <div class="view" data-view="soon" hidden>
     <h2 class="empty__title" tabindex="-1" data-focus-title>
       Muy pronto
@@ -51,13 +51,13 @@ const contactHref = withBase('#contacto');
     </p>
   </div>
 
-  <!-- Sin código o código no encontrado -->
+  <!-- No code, or code not found -->
   <div class="view" data-view="lookup" hidden>
     <h2 class="empty__title" tabindex="-1" data-focus-title>
       No encontramos su invitación
     </h2>
     <p class="empty__text">
-      Revisen el enlace que les enviamos o <a href={contactHref}>escríbannos</a>.
+      Revisen el enlace que les enviamos o <a href={contactHref}>pregúntennos</a>.
     </p>
     <form class="lookup" data-lookup novalidate>
       <div class="field" data-field="code">
@@ -84,7 +84,7 @@ const contactHref = withBase('#contacto');
     </form>
   </div>
 
-  <!-- Error de red al cargar -->
+  <!-- Network error on load -->
   <div class="view" data-view="error" hidden>
     <h2 class="empty__title" tabindex="-1" data-focus-title>
       No hemos podido cargar su invitación
@@ -95,7 +95,7 @@ const contactHref = withBase('#contacto');
     </button>
   </div>
 
-  <!-- Formulario en cuatro pasos -->
+  <!-- Form in four steps -->
   <div class="view" data-view="form" hidden>
     <p class="greeting" data-greeting></p>
 
@@ -121,7 +121,7 @@ const contactHref = withBase('#contacto');
         <ul class="error-summary__list" data-error-list></ul>
       </div>
 
-      <!-- Paso 1 · Asistencia -->
+      <!-- Step 1 · Attendance -->
       <section class="step" data-step="1" hidden>
         <h2 class="step__title" tabindex="-1">
           ¿Nos acompañan?
@@ -156,7 +156,7 @@ const contactHref = withBase('#contacto');
         </div>
       </section>
 
-      <!-- Paso 2 · Personas -->
+      <!-- Step 2 · People -->
       <section class="step" data-step="2" hidden>
         <h2 class="step__title" tabindex="-1">
           ¿Quién viene?
@@ -170,7 +170,7 @@ const contactHref = withBase('#contacto');
         </div>
       </section>
 
-      <!-- Paso 3 · Logística -->
+      <!-- Step 3 · Logistics -->
       <section class="step" data-step="3" hidden>
         <h2 class="step__title" tabindex="-1">
           Un par de detalles
@@ -226,7 +226,7 @@ const contactHref = withBase('#contacto');
         </div>
       </section>
 
-      <!-- Paso 4 · Resumen -->
+      <!-- Step 4 · Summary -->
       <section class="step" data-step="4" hidden>
         <h2 class="step__title" tabindex="-1">
           Revisen antes de enviar
@@ -256,7 +256,7 @@ const contactHref = withBase('#contacto');
       </div>
     </form>
 
-    <!-- Plantilla de persona (principal y acompañantes) -->
+    <!-- Person template (main guest and companions) -->
     <template data-person-tpl>
       <fieldset class="person" data-person>
         <legend class="person__legend">
@@ -318,14 +318,14 @@ const contactHref = withBase('#contacto');
     </template>
   </div>
 
-  <!-- Plazo cerrado: solo lectura -->
+  <!-- Deadline passed: read-only -->
   <div class="view" data-view="closed" hidden>
     <p class="greeting" data-closed-greeting></p>
     <h2 class="step__title" tabindex="-1" data-focus-title>
       El plazo terminó
     </h2>
     <p class="empty__text">
-      El plazo terminó el {deadlineLabel}. Si necesitan cambiar algo, <a href={contactHref}>escríbannos</a>.
+      El plazo terminó el {deadlineLabel}. Si necesitan cambiar algo, <a href={contactHref}>pregúntennos</a>.
     </p>
     <div class="closed-summary" data-closed-summary hidden>
       <h3 class="summary-heading">Su respuesta</h3>
@@ -336,7 +336,7 @@ const contactHref = withBase('#contacto');
     </p>
   </div>
 
-  <!-- Éxito -->
+  <!-- Success -->
   <div class="view" data-view="success" hidden>
     <h2 class="script-xl" tabindex="-1" data-focus-title>
       ¡Gracias!

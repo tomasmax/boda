@@ -1,14 +1,14 @@
 /*
- * Estilos del flujo RSVP. Solo tokens de tokens.css: burdeos, marfil y L1.
- * Foco: anillo marfil de 2 px (global.css). Animación solo transform y opacity,
- * y nada si el usuario pide menos movimiento.
+ * Styles for the RSVP flow. Only tokens from tokens.css: burgundy, ivory and L1.
+ * Focus: 2 px ivory ring (global.css). Animation only transform and opacity,
+ * and nothing at all if the user asks for reduced motion.
  */
 
 [hidden] {
   display: none !important;
 }
 
-/* ---------- Cabecera de la página ---------- */
+/* ---------- Page header ---------- */
 .rsvp-top {
   display: flex;
   align-items: center;
@@ -44,7 +44,7 @@
   padding-block: var(--space-6) var(--space-9);
 }
 
-/* ---------- Contenedor ---------- */
+/* ---------- Container ---------- */
 .rsvp {
   max-inline-size: 40rem;
   margin-inline: auto;
@@ -161,7 +161,7 @@
   color: var(--c-ink);
 }
 
-/* ---------- Progreso ---------- */
+/* ---------- Progress ---------- */
 .progress {
   display: grid;
   gap: var(--space-2);
@@ -183,7 +183,7 @@
   background: var(--c-ink);
 }
 
-/* ---------- Esqueleto de carga (estático) ---------- */
+/* ---------- Loading skeleton (static) ---------- */
 .sk {
   background: var(--c-surface-1);
   border: var(--rule-w) solid var(--c-line);
@@ -206,7 +206,7 @@
   block-size: 7.5rem;
 }
 
-/* ---------- Botones ---------- */
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -273,7 +273,7 @@
   text-decoration-thickness: 2px;
 }
 
-/* ---------- Campos ---------- */
+/* ---------- Fields ---------- */
 .field {
   display: grid;
   gap: var(--space-2);
@@ -346,7 +346,7 @@ fieldset.field {
   padding: 0;
 }
 
-/* ---------- Tarjetas grandes (sí / no, transporte en chips) ---------- */
+/* ---------- Large cards (yes / no, transport as chips) ---------- */
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -369,7 +369,7 @@ fieldset.field {
   font-style: italic;
   font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
   line-height: var(--lh-tight);
-  /* Sin overflow-wrap: break-word heredado de body: la etiqueta parte solo entre palabras */
+  /* No overflow-wrap: break-word inherited from body: the label only breaks between words */
   overflow-wrap: normal;
   hyphens: manual;
   word-break: normal;
@@ -398,7 +398,7 @@ fieldset.field {
   pointer-events: none;
 }
 
-/* Marca de selección en línea: aro marfil; al elegir, se rellena con un check */
+/* Inline selection mark: ivory ring; when chosen, it fills with a check */
 .card__box,
 .chip__box {
   position: relative;
@@ -459,7 +459,7 @@ fieldset.field {
   outline-offset: 3px;
 }
 
-/* Tarjetas de persona */
+/* Person cards */
 .persons {
   display: grid;
   gap: var(--space-5);
@@ -501,7 +501,7 @@ fieldset.field {
   justify-items: start;
 }
 
-/* ---------- Resumen ---------- */
+/* ---------- Summary ---------- */
 .summary {
   display: grid;
   gap: 0;
@@ -567,7 +567,7 @@ fieldset.field {
   color: var(--c-ink-2);
 }
 
-/* ---------- Errores ---------- */
+/* ---------- Errors ---------- */
 .error-summary {
   padding: var(--space-4) var(--space-5);
   background: var(--c-surface-1);
@@ -607,7 +607,7 @@ fieldset.field {
   color: var(--c-error);
 }
 
-/* ---------- Acciones ---------- */
+/* ---------- Actions ---------- */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -633,7 +633,7 @@ fieldset.field {
   inline-size: 100%;
 }
 
-/* ---------- Plazo cerrado y éxito ---------- */
+/* ---------- Deadline passed and success ---------- */
 .closed-summary {
   display: grid;
   gap: var(--space-2);
@@ -662,7 +662,7 @@ fieldset.field {
   justify-self: start;
 }
 
-/* ---------- Búsqueda de código ---------- */
+/* ---------- Code lookup ---------- */
 .lookup {
   display: grid;
   gap: var(--space-4);
@@ -679,7 +679,7 @@ fieldset.field {
   justify-self: start;
 }
 
-/* ---------- Transiciones entre pasos ---------- */
+/* ---------- Transitions between steps ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .step.is-enter-fwd {
     animation: step-in-fwd var(--motion-200) var(--ease-out) both;
@@ -756,7 +756,7 @@ fieldset.field {
   gap: var(--space-5);
 }
 
-/* ---------- Móvil (375 px) ---------- */
+/* ---------- Mobile (375 px) ---------- */
 @media (max-width: 40rem) {
   .cards {
     grid-template-columns: minmax(0, 1fr);

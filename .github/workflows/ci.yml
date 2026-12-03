@@ -1,4 +1,4 @@
-# Comprobaciones de cada pull request (no despliega nada; eso lo hace deploy.yml al llegar a main).
+# Checks for every pull request (deploys nothing; deploy.yml does that once it reaches main).
 name: CI
 
 on:

@@ -1,5 +1,5 @@
-// Evento de calendario (.ics) de la boda. Se carga solo al pulsar "Añadir al calendario".
-// 26/06/2027 16:20 a 02:00 (Europe/Madrid, CEST = UTC+2), en UTC para no depender de VTIMEZONE.
+// Calendar event (.ics) for the wedding. Loaded only when "Añadir al calendario" is clicked.
+// 26/06/2027 from 16:20 to 02:00 (Europe/Madrid, CEST = UTC+2), in UTC to avoid depending on VTIMEZONE.
 export function downloadIcs(code: string): void {
   const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
   const ics = [

@@ -1,11 +1,11 @@
 ---
 # -----------------------------------------------------------------------------
-# 04 · Dress code y clima.
-# Cómo editar:
-# - headline: titular grande de la sección.
-# - footwear: recomendación sobre el calzado.
-# - weather: temperaturas de referencia (tarde y madrugada) y su explicación.
-# - El texto de abajo (después del segundo ---) es la prosa principal.
+# 04 · Dress code and weather.
+# How to edit:
+# - headline: large headline of the section.
+# - footwear: advice about footwear.
+# - weather: reference temperatures (afternoon and night) and their explanation.
+# - The text below (after the second ---) is the main prose.
 # -----------------------------------------------------------------------------
 title: "Dress code"
 headline: "Formal & colorful — think summer."

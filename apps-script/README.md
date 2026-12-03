@@ -55,7 +55,7 @@ Los destinatarios **no están en el código**. Se guardan en las propiedades del
 ## 6. Generar los códigos y los enlaces
 
 1. **Boda → Generar códigos**: rellena el campo `codigo` de cada invitación que tenga `nombre_invitacion` y no tenga código. Son códigos de 6 caracteres sin letras confusas (sin 0/O ni 1/I/L). Son únicos en toda la hoja.
-2. **Boda → Rellenar enlaces**: escribe en `enlace` el enlace de cada invitación, `https://boda.irlanda.tomasmadariaga.com/rsvp?c=CODIGO`. Ese es el enlace que se envía a cada familia.
+2. **Boda → Rellenar enlaces**: escribe en `enlace` el enlace de cada invitación, `https://boda.irlanda.tomasmadariaga.com/rsvp?c=CODIGO` (si cambia el dominio, cambia `SITE` en `Code.gs`). Ese es el enlace que se envía a cada familia.
 
 Para tener los 150 códigos: escribe las 150 invitaciones (con `nombre_invitacion`, `invitado_principal`, `acompanantes_max` y `fin_de_semana` = sí/no) y después usa los dos botones. Se pueden volver a usar sin problema: solo tocan códigos vacíos (o enlaces).
 
