@@ -2,6 +2,7 @@
 // PUBLIC_RSVP_API_URL, or with PUBLIC_RSVP_MOCK=1 (see rsvp-api.ts). Responses are stored in localStorage.
 // Follows the same validation rules as the backend and applies the deadline from site.md (ctx.deadline).
 import type { ApiContext, ApiResponse, Invitation, Menu, ResponseBody, RsvpPayload, Transport } from './rsvp-api';
+import { isValidOptionalEmail } from './rsvp-email';
 
 const STORAGE_KEY = 'rsvp-mock-responses';
 /** Simulated latency: development only. A test build with PUBLIC_RSVP_MOCK=1 responds instantly. */
@@ -54,6 +55,7 @@ function toBody(p: RsvpPayload): ResponseBody {
   if (p.lodging !== undefined) body.lodging = p.lodging;
   if (p.song !== undefined) body.song = p.song;
   if (p.message !== undefined) body.message = p.message;
+  if (p.email) body.email = p.email.trim();
   return body;
 }
 
@@ -74,6 +76,7 @@ function validate(p: RsvpPayload, inv: MockInvitation): string | null {
   if (p.lodging !== undefined && p.lodging.length > 200) return 'lodging';
   if (p.song !== undefined && p.song.length > 200) return 'song';
   if (p.message !== undefined && p.message.length > 1000) return 'message';
+  if (p.email !== undefined && !isValidOptionalEmail(p.email)) return 'email';
   return null;
 }
 

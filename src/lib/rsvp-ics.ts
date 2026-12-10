@@ -11,8 +11,8 @@ export function downloadIcs(code: string): void {
     `DTSTAMP:${stamp}`,
     'DTSTART:20270626T142000Z',
     'DTEND:20270627T000000Z',
-    'SUMMARY:Boda Irlanda & Tomas',
-    'LOCATION:Casa Miralles, Catalunya',
+    'SUMMARY:Boda de Irlanda & Tomas',
+    'LOCATION:Casa Miralles\\, Cataluña',
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');

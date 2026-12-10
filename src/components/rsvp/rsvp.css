@@ -304,6 +304,7 @@
 }
 
 input[type='text'],
+input[type='email'],
 textarea {
   inline-size: 100%;
   min-block-size: 48px;
@@ -322,6 +323,7 @@ textarea {
 }
 
 input[type='text']::placeholder,
+input[type='email']::placeholder,
 textarea::placeholder {
   color: var(--c-ink-3);
 }

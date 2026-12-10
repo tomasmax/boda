@@ -29,6 +29,8 @@ export interface ResponseBody {
   lodging?: string;
   song?: string;
   message?: string;
+  /** Optional: receives the guest confirmation email (and the .ics when attending). */
+  email?: string;
 }
 
 export interface RsvpPayload extends ResponseBody {

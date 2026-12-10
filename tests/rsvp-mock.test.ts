@@ -113,6 +113,31 @@ describe('rsvp-mock POST validation (docs/rsvp-api.md)', () => {
   });
 });
 
+describe('rsvp-mock optional email', () => {
+  it('accepts an absent or empty email', async () => {
+    expect(await mockPost(yes('TEST01', [principal()]), OPEN)).toMatchObject({ ok: true });
+    expect(await mockPost(yes('TEST01', [principal()], { email: '' }), OPEN)).toMatchObject({ ok: true });
+  });
+
+  it('accepts a well-formed email and returns it on GET', async () => {
+    expect(await mockPost(yes('TEST02', [principal()], { email: 'juan@ejemplo.com' }), OPEN)).toMatchObject({
+      ok: true,
+    });
+    const res = await mockGet('TEST02', OPEN);
+    expect(res).toMatchObject({ ok: true, response: { email: 'juan@ejemplo.com' } });
+  });
+
+  it('rejects a malformed email with details "email"', async () => {
+    for (const email of ['juan@ejemplo', 'juan ejemplo.com', 'juan@@ejemplo.com', 'x'.repeat(250) + '@a.es']) {
+      expect(await mockPost(yes('TEST01', [principal()], { email }), OPEN)).toEqual({
+        ok: false,
+        error: 'invalid',
+        details: 'email',
+      });
+    }
+  });
+});
+
 describe('rsvp-mock closed states', () => {
   it('CLOSED is always closed, on GET and on POST', async () => {
     const get = await mockGet('closed', OPEN);

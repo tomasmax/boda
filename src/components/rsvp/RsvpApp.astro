@@ -154,6 +154,28 @@ const contactHref = withBase('#contacto');
           </label>
           <textarea id="msg-no" name="messageNo" rows="4" maxlength="1000"></textarea>
         </div>
+
+        <!-- In step 1 (not in Logística) because a "no" answer skips the later steps -->
+        <div class="field" data-field="email">
+          <label for="email">
+            Email para la confirmación <span class="opt">(opcional)</span>
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            maxlength="254"
+            autocomplete="email"
+            inputmode="email"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="email-hint"
+          />
+          <p class="hint" id="email-hint">
+            Les enviaremos un resumen y la invitación para el calendario. Opcional.
+          </p>
+          <p class="error" hidden></p>
+        </div>
       </section>
 
       <!-- Step 2 · People -->

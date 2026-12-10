@@ -27,6 +27,8 @@ Contrato de la API (para desarrollo): `docs/rsvp-api.md`.
 
 No cambies los nombres de las cabeceras (`codigo`, `nombre_invitacion`, `acompanantes_max`...). El script las busca por nombre, así que **puedes reordenar las columnas**, pero no renombrarlas. Puedes añadir columnas nuevas (por ejemplo, `telefono`) sin problema.
 
+**Hojas creadas antes de la confirmación por email:** añade a mano una cabecera `email` en la pestaña `Respuestas` (en cualquier columna; lo habitual es justo después de `mensaje` y antes de `vigente`). Después ejecuta **Boda → Configurar hoja** para que el Resumen se recalcule con las columnas nuevas. Sin la columna `email` las respuestas se guardan igual; solo que el email del invitado no queda anotado en la hoja.
+
 ## 3. Abrir el editor de Apps Script
 
 1. En la hoja: **Extensiones → Apps Script**. Se abre una pestaña con el editor.
@@ -129,7 +131,7 @@ La URL `/exec` **no cambia** y la web sigue funcionando. Si haces **Nueva implem
 
 ## 12. Cuotas, zona horaria y revisión
 
-- **Email:** Gmail personal permite **100 destinatarios al día**. Cada confirmación envía a 2 direcciones, así que son unas **50 confirmaciones al día** (una cuenta de Google Workspace permite más). Si la cuota se agota, la confirmación se guarda igualmente en la hoja; solo deja de llegar el aviso. Revisa la hoja de vez en cuando.
+- **Email:** Gmail personal permite **100 destinatarios al día**. Cada RSVP usa hasta **3**: los 2 avisos a `NOTIFY_TO` y el email de confirmación al invitado (solo si ha puesto su email). Son unas **33 respuestas al día** con email del invitado, o 50 sin él (una cuenta de Google Workspace permite más). Si la cuota se agota, la respuesta se guarda igualmente en la hoja; solo dejan de llegar los emails. Revisa la hoja de vez en cuando.
 - **Límite por código:** 10 envíos al día para cada código (protección contra abuso). Se guarda en la caché de Apps Script, así que es orientativo.
 - **Límite de búsquedas:** como protección contra adivinar códigos, cuentan las búsquedas (`?code=`) que terminan en `not_found`. Si pasan de 300 en una hora (contador global, por hora de Madrid), las siguientes devuelven `rate_limited` hasta la hora siguiente. Los códigos válidos no se ven afectados. Un pico de códigos mal escritos puede bloquear las búsquedas fallidas de toda esa hora; las confirmaciones no cambian.
 - **Fecha límite:** `30/04/2027 23:59` hora de Madrid, fijada en el código. Pasada esa hora, la web muestra el aviso de plazo terminado y la API rechaza nuevos envíos (`closed`).
@@ -141,6 +143,7 @@ La URL `/exec` **no cambia** y la web sigue funcionando. Si haces **Nueva implem
 - Una confirmación = **una fila por persona** en `Respuestas`, con la misma `version`.
 - Cuando alguien modifica su respuesta, se crea una nueva `version` y las filas anteriores pasan a `vigente = no`. Solo las filas con `vigente = sí` cuentan en el `Resumen`.
 - Un "no asisto" = una fila sin datos de persona, con `asiste = no`.
+- El `email` del invitado es opcional y se guarda en todas las filas de la versión. Si lo ha puesto, recibe un correo de confirmación: con la invitación de calendario (`.ics`) si asiste, o un aviso de respuesta si no asiste. Si modifica su respuesta, recibe otro correo que dice que se han recibido los cambios. Ese correo sale de la misma cuota de Gmail (ver sección 12).
 - El rol de los acompañantes se guarda como `acompanante` (sin ñ), tal y como lo envía la web.
 
 ## 14. Qué no hace el script
