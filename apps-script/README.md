@@ -27,7 +27,7 @@ Contrato de la API (para desarrollo): `docs/rsvp-api.md`.
 
 No cambies los nombres de las cabeceras (`codigo`, `nombre_invitacion`, `acompanantes_max`...). El script las busca por nombre, así que **puedes reordenar las columnas**, pero no renombrarlas. Puedes añadir columnas nuevas (por ejemplo, `telefono`) sin problema.
 
-**Hojas creadas antes de la confirmación por email:** añade a mano una cabecera `email` en la pestaña `Respuestas` (en cualquier columna; lo habitual es justo después de `mensaje` y antes de `vigente`). Después ejecuta **Boda → Configurar hoja** para que el Resumen se recalcule con las columnas nuevas. Sin la columna `email` las respuestas se guardan igual; solo que el email del invitado no queda anotado en la hoja.
+**Hojas creadas antes de la confirmación por email:** pega el `Code.gs` nuevo y ejecuta **Boda → Configurar hoja**: añade sola la cabecera `email` al final de `Respuestas` (el script busca las columnas por nombre, así que da igual dónde quede) y recalcula el Resumen. Sin la columna `email` las respuestas se guardan igual; solo que el email del invitado no queda anotado en la hoja.
 
 ## 3. Abrir el editor de Apps Script
 
