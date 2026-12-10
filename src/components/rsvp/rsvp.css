@@ -772,3 +772,10 @@ fieldset.field {
     gap: 2px;
   }
 }
+
+/* Note shown while a slow submission is still running (scripts/rsvp.ts) */
+.slow-hint {
+  margin-block-start: var(--space-4);
+  font-size: var(--fs-secondary);
+  color: var(--c-ink-2);
+}

@@ -56,7 +56,10 @@ export interface ApiContext {
 }
 
 const API_URL: string = (import.meta.env.PUBLIC_RSVP_API_URL as string | undefined) ?? '';
-const TIMEOUT_MS = 15_000;
+// Lookups are quick. A submission writes rows under a lock and sends the notification email,
+// and a cold Apps Script can take well over 15 s, so POST waits longer before giving up.
+const GET_TIMEOUT_MS = 15_000;
+const POST_TIMEOUT_MS = 60_000;
 
 /** Mock only when forced with PUBLIC_RSVP_MOCK=1, or in development when there is no API. */
 function useMock(): boolean {
@@ -74,7 +77,7 @@ function notConfigured(): ApiResponse {
 
 async function request(init: { url: string; method: 'GET' | 'POST'; body?: string }): Promise<ApiResponse> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = window.setTimeout(() => controller.abort(), init.method === 'POST' ? POST_TIMEOUT_MS : GET_TIMEOUT_MS);
   try {
     const res = await fetch(init.url, {
       method: init.method,

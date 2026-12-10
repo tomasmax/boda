@@ -465,37 +465,66 @@ function mount(root: HTMLElement): () => void {
     alertBox.focus();
   }
 
+  // Shown under the actions when a submission takes a while (Apps Script sometimes stalls for ~30 s).
+  const slowHint = document.createElement('p');
+  slowHint.className = 'slow-hint';
+  slowHint.setAttribute('role', 'status');
+  slowHint.hidden = true;
+  slowHint.textContent = 'Puede tardar unos segundos. No cierren la página.';
+  alertBox.before(slowHint);
+  const SLOW_HINT_MS = 5000;
+
+  const sameNames = (a: ResponseBody, b: ResponseBody) =>
+    a.attending === b.attending &&
+    a.people.map((x) => x.fullName.trim()).join('|') === b.people.map((x) => x.fullName.trim()).join('|');
+
+  /**
+   * After a network error or timeout the response may still have been saved (the request reached the
+   * script and only the reply was lost). Look the invitation up again and treat a matching response as saved.
+   */
+  async function confirmSaved(p: RsvpPayload): Promise<boolean> {
+    const res = await fetchInvitation(p.code, ctx);
+    return 'invitation' in res && !!res.response && sameNames(res.response, p);
+  }
+
+  function onSaved(p: RsvpPayload, weekend: boolean) {
+    clearDraft();
+    renderSummary($('[data-success-summary]'), read(), false);
+    $('[data-ics]').hidden = !p.attending;
+    $('[data-weekend]').hidden = !weekend;
+    // The link to the private page only exists after a submission with weekend:true.
+    if (weekend) $<HTMLAnchorElement>('[data-weekend-link]').href = WEEKEND_HREF;
+    existing = true;
+    lastResponse = {
+      attending: p.attending,
+      people: p.people,
+      transport: p.transport,
+      lodging: p.lodging,
+      song: p.song,
+      message: p.message,
+    };
+    setView('success', true);
+    say('Hemos recibido su respuesta.');
+  }
+
   async function send(p: RsvpPayload) {
     if (busy) return;
     busy = true;
     lastPayload = p;
     actions();
     alertBox.hidden = true;
-    const res = await submitRsvp(p, ctx);
+    const hintTimer = window.setTimeout(() => (slowHint.hidden = false), SLOW_HINT_MS);
+    let res = await submitRsvp(p, ctx);
+    if (alive && !res.ok && (res.error === 'network' || res.error === 'timeout') && (await confirmSaved(p))) {
+      res = { ok: true, savedAt: new Date().toISOString(), weekend: !!inv?.weekend && p.attending };
+    }
+    window.clearTimeout(hintTimer);
+    slowHint.hidden = true;
     if (!alive) return;
     busy = false;
     actions();
 
-    if ('savedAt' in res) {
-      clearDraft();
-      renderSummary($('[data-success-summary]'), read(), false);
-      $('[data-ics]').hidden = !p.attending;
-      $('[data-weekend]').hidden = !res.weekend;
-      // The link to the private page only exists after a submission with weekend:true.
-      if (res.weekend) $<HTMLAnchorElement>('[data-weekend-link]').href = WEEKEND_HREF;
-      existing = true;
-      lastResponse = {
-        attending: p.attending,
-        people: p.people,
-        transport: p.transport,
-        lodging: p.lodging,
-        song: p.song,
-        message: p.message,
-      };
-      setView('success', true);
-      say('Hemos recibido su respuesta.');
-      return;
-    }
+    if ('savedAt' in res) return onSaved(p, res.weekend);
     if (!res.ok) {
       if (res.error === 'closed') {
         $('[data-closed-summary]').hidden = true;
