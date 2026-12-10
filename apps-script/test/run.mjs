@@ -886,6 +886,18 @@ test('old sheet without the email column: the RSVP still saves and the guest sti
   assert.equal(rows(env, 'Respuestas').length, 3);
 });
 
+test('setup() on an old sheet appends the missing email header and then stores emails', () => {
+  const env = makeEnv({ noEmailColumn: true });
+  env.ctx.setup();
+  const head = env.ss.getSheetByName('Respuestas').grid[0];
+  assert.equal(head.filter((h) => h === 'email').length, 1);
+  assert.equal(head[head.length - 1], 'email');
+  env.ctx.setup(); // idempotent
+  assert.equal(env.ss.getSheetByName('Respuestas').grid[0].filter((h) => h === 'email').length, 1);
+  assert.equal(post(env, { ...yes2(), email: GUEST }).ok, true);
+  assert.equal(rows(env, 'Respuestas')[0].email, GUEST);
+});
+
 test('quota 0: the RSVP is saved, but no guest mail is sent', () => {
   const env = makeEnv({ quota: 0 });
   assert.deepEqual(post(env, { ...yes2(), email: GUEST }), {
