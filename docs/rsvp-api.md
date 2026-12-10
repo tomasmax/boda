@@ -46,7 +46,7 @@ Look up an invitation. The code is case-insensitive and trimmed.
   "email": "ana@ejemplo.com"                    // optional, ≤254 chars, see below
 }
 ```
-Validation: the code must exist. If attending, `1 ≤ people.length ≤ 1 + maxCompanions`, `people[0].role = principal`, `fullName` is 2–120 chars, `menu ∈ {adulto, infantil, vegetariano}`, `allergies` ≤ 300 chars. `email` is optional: empty or absent is fine; otherwise it must be ≤254 chars and match `^[^\s@]+@[^\s@]+\.[^\s@]+$` (invalid → `invalid` with `details: "email"`). The deadline must not have passed. Rate limit: 10 submissions per code per day.
+Validation: the code must exist. If attending, `1 ≤ people.length ≤ 1 + maxCompanions`, `people[0].role = principal`, `fullName` is 2–120 chars, `menu ∈ {adulto, infantil, vegetariano}`, `allergies` ≤ 300 chars. `email` is optional: empty or absent is fine; otherwise it must be ≤254 chars and match `^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$` (no commas or semicolons, so it is always a single recipient) (invalid → `invalid` with `details: "email"`). The deadline must not have passed. Rate limit: 10 submissions per code per day.
 
 ### Guest confirmation email
 After a successful save, if `email` is set, the API sends one email to it (`MailApp`, sender name "Irlanda & Tomas", `replyTo` = first address of `NOTIFY_TO`). It never affects the response: a failure, or no quota left (`MailApp.getRemainingDailyQuota() < 1`), is logged and skipped.

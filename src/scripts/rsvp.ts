@@ -375,7 +375,7 @@ function mount(root: HTMLElement): () => void {
     };
 
     // The email sits in step 1, so it is part of the "Asistencia" group for both answers.
-    const emailRows: [string, string][] = d.email.trim() ? [['Email', d.email.trim()]] : [];
+    const emailRows: [string, string][] = (d.email ?? '').trim() ? [['Email', (d.email ?? '').trim()]] : [];
     if (d.attending !== 'yes') {
       const rows: [string, string][] = [['Respuesta', 'No podremos ir'], ...emailRows];
       if (d.messageNo.trim()) rows.push(['Mensaje', d.messageNo.trim()]);
@@ -451,7 +451,7 @@ function mount(root: HTMLElement): () => void {
     const opt = (k: 'lodging' | 'song' | 'message' | 'email', v: string) => {
       if (v.trim()) p[k] = v.trim();
     };
-    opt('email', d.email);
+    opt('email', d.email ?? '');
     if (yes) {
       p.transport = d.transport as RsvpPayload['transport'];
       opt('lodging', d.lodging);

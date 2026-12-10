@@ -35,7 +35,7 @@ var RESP_OPTIONAL_HEADERS = ['email'];
 var RESP_REQUIRED_HEADERS = RESP_HEADERS.filter(function (h) { return RESP_OPTIONAL_HEADERS.indexOf(h) < 0; });
 var LIMITS = { lodging: 200, song: 200, message: 1000, fullName: 120, allergies: 300, email: 254 };
 // Same shape check as the form: something@something.something, no spaces.
-var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 var MENU_LABEL = { adulto: 'Adulto', infantil: 'Infantil', vegetariano: 'Vegetariano' };
 var TRANSPORT_LABEL = { ida: 'Ida', vuelta: 'Vuelta', ambos: 'Ambos', no: 'No' };
 var GUEST_EDIT_UNTIL = '30 de abril de 2027';

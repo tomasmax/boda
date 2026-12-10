@@ -836,6 +836,17 @@ test('invalid email: invalid with details "email", nothing saved, no mail', () =
   });
   assert.deepEqual(post(env, { ...yes2(), email: 'a b@x.com' }), { ok: false, error: 'invalid', details: 'email' });
   assert.deepEqual(post(env, { ...no3(), email: 'x@y' }), { ok: false, error: 'invalid', details: 'email' });
+  // A comma or semicolon would turn it into a recipient list.
+  assert.deepEqual(post(env, { ...yes2(), email: 'ana@x.com,otro@y.com' }), {
+    ok: false,
+    error: 'invalid',
+    details: 'email',
+  });
+  assert.deepEqual(post(env, { ...yes2(), email: 'ana@x.com;otro' }), {
+    ok: false,
+    error: 'invalid',
+    details: 'email',
+  });
   assert.deepEqual(post(env, { ...yes2(), email: 'x'.repeat(250) + '@a.es' }), {
     ok: false,
     error: 'invalid',
