@@ -283,7 +283,7 @@ function makeEnv(opts = {}) {
 // ------------------------------------------------------------------ helpers
 
 const json = (out) => JSON.parse(out.getContent());
-const get = (env, code) => json(env.ctx.doGet({ parameter: { c: code } }));
+const get = (env, code) => json(env.ctx.doGet({ parameter: { code: code } }));
 const post = (env, body) =>
   json(
     env.ctx.doPost({

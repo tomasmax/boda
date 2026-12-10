@@ -41,7 +41,8 @@ function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (p.ping !== undefined) return json_({ ok: true, now: formatIso_(new Date()) });
-    var code = normCode_(p.c);
+    // "code", not "c": Apps Script reserves the "c" and "sid" parameters and drops those requests.
+    var code = normCode_(p.code);
     var inv = code ? findInvitation_(code) : null;
     if (!inv) {
       // Only failed lookups are counted, so found codes are never throttled.
@@ -629,8 +630,9 @@ function writeResumen_(sum, im, rm) {
     ['Días hasta la fecha límite', '=MAX(0,' + deadlineFormula_() + '-TODAY())']
   ];
   sum.getRange(1, 1, 1, 2).setValues([['Concepto', 'Valor']]);
-  sum.getRange(2, 1, rows.length, 2).setFormulas(rows);
-
+  sum.getRange(2, 1, rows.length, 1).setValues(rows.map(function (r) { return [r[0]]; }));
+  sum.getRange(2, 2, rows.length, 1).setFormulas(rows.map(function (r) { return [r[1]]; }));
+  
   sum.getRange(1, 4, 1, 3).setValues([['Alergias (personas)', 'Canciones', 'Invitaciones pendientes']]);
   sum.getRange(2, 4).setFormula(ifEmpty('FILTER(' + R('nombre_completo') + '&": "&' + R('alergias') + ',' +
     R('alergias') + '<>"",' + CURRENT + ')'));

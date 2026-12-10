@@ -99,7 +99,7 @@ export async function fetchInvitation(code: string, ctx: ApiContext): Promise<Ap
     return mockGet(code, ctx);
   }
   if (!API_URL) return notConfigured();
-  return request({ url: `${API_URL}?c=${encodeURIComponent(code)}`, method: 'GET' });
+  return request({ url: `${API_URL}?code=${encodeURIComponent(code)}`, method: 'GET' });
 }
 
 export async function submitRsvp(payload: RsvpPayload, ctx: ApiContext): Promise<ApiResponse> {

@@ -88,10 +88,10 @@ Desde una terminal (sustituye `URL_EXEC` por tu URL):
 curl -sL "URL_EXEC?ping=1"
 
 # Buscar una invitación (TEST01 = 0 acompañantes, TEST02 = 1 y fin de semana, TEST03 = 3)
-curl -sL "URL_EXEC?c=TEST02"
+curl -sL "URL_EXEC?code=TEST02"
 
 # Código que no existe: {"ok":false,"error":"not_found"}
-curl -sL "URL_EXEC?c=NOPE00"
+curl -sL "URL_EXEC?code=NOPE00"
 
 # Confirmar asistencia (POST como text/plain, se sigue la redirección con -L)
 curl -sL -H 'Content-Type: text/plain;charset=utf-8' \
@@ -131,7 +131,7 @@ La URL `/exec` **no cambia** y la web sigue funcionando. Si haces **Nueva implem
 
 - **Email:** Gmail personal permite **100 destinatarios al día**. Cada confirmación envía a 2 direcciones, así que son unas **50 confirmaciones al día** (una cuenta de Google Workspace permite más). Si la cuota se agota, la confirmación se guarda igualmente en la hoja; solo deja de llegar el aviso. Revisa la hoja de vez en cuando.
 - **Límite por código:** 10 envíos al día para cada código (protección contra abuso). Se guarda en la caché de Apps Script, así que es orientativo.
-- **Límite de búsquedas:** como protección contra adivinar códigos, cuentan las búsquedas (`?c=`) que terminan en `not_found`. Si pasan de 300 en una hora (contador global, por hora de Madrid), las siguientes devuelven `rate_limited` hasta la hora siguiente. Los códigos válidos no se ven afectados. Un pico de códigos mal escritos puede bloquear las búsquedas fallidas de toda esa hora; las confirmaciones no cambian.
+- **Límite de búsquedas:** como protección contra adivinar códigos, cuentan las búsquedas (`?code=`) que terminan en `not_found`. Si pasan de 300 en una hora (contador global, por hora de Madrid), las siguientes devuelven `rate_limited` hasta la hora siguiente. Los códigos válidos no se ven afectados. Un pico de códigos mal escritos puede bloquear las búsquedas fallidas de toda esa hora; las confirmaciones no cambian.
 - **Fecha límite:** `30/04/2027 23:59` hora de Madrid, fijada en el código. Pasada esa hora, la web muestra el aviso de plazo terminado y la API rechaza nuevos envíos (`closed`).
 - **Zona horaria:** la hoja y el proyecto están en **Europe/Madrid** (paso 1 y `appsscript.json`). No la cambies.
 - **Ver errores:** en el editor, **Ejecuciones** (icono de reloj) muestra los errores de las peticiones.

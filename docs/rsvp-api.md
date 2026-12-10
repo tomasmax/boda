@@ -2,7 +2,9 @@
 
 Single Apps Script web app URL → `PUBLIC_RSVP_API_URL`. Every response is JSON with HTTP 200, and errors go in the body. Dates are ISO 8601 with offset.
 
-## GET `?c=CODE`
+## GET `?code=CODE`
+
+The parameter is `code`, not `c`: Apps Script reserves `c` and `sid` and drops requests that use them.
 Look up an invitation. The code is case-insensitive and trimmed.
 
 ```json
