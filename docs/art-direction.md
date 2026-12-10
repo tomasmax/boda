@@ -658,6 +658,6 @@ Colores: fondo marfil; tinta burdeos; meta en burdeos 80 %; acento como texto `#
 ## 10. Notas para la implementación
 
 - **Tokens:** A4 los pasa a `tokens.css` tal cual salen de §1 a §4. Los nombres `--fs-*`, `--c-*`, `--space-*` y `--motion-*` son los de este documento.
-- **Imágenes:** `hero-fotomaton.png` (1170×1345, 1,9 MB), `lugar-casa-miralles.png` (1280×853, 1,9 MB) y `hero-cinta.png` (2172×724, 1,3 MB, con transparencia). Hay que convertirlas a AVIF o WebP responsive. La cinta necesita canal alfa: AVIF o WebP con alfa, no JPEG.
+- **Imágenes:** `hero-fotomaton.png` (1170×1345, 1,9 MB; hoy sustituida por `src/assets/hero-photobooth.png`, 1148×1318), `lugar-casa-miralles.png` (1280×853, 1,9 MB) y `hero-cinta.png` (2172×724, 1,3 MB, con transparencia). Hay que convertirlas a AVIF o WebP responsive. La cinta necesita canal alfa: AVIF o WebP con alfa, no JPEG.
 - **Presupuesto:** página inicial < 500 KB con imágenes en AVIF. Las fuentes suman ~97 KB de ese total.
 - **Preview:** `docs/art-direction-preview.html` muestra los tokens, las fuentes, el hero, el contador, la línea de tiempo, una pregunta de la FAQ, la tarjeta IBAN y un paso del RSVP, a 1440 y a 375 px. Sirve para revisar el criterio antes de programar.
