@@ -198,6 +198,12 @@ function makeEnv(opts = {}) {
   const ss = new Spreadsheet();
   ss.insertSheet('Invitaciones').grid = parseCsv('invitaciones.csv');
   ss.insertSheet('Respuestas').grid = parseCsv('respuestas.csv');
+  if (opts.noEmailColumn) {
+    // Sheet created before the email column existed: drop that column from every row.
+    const g = ss.getSheetByName('Respuestas').grid;
+    const idx = g[0].indexOf('email');
+    g.forEach((r) => r.splice(idx, 1));
+  }
   if (opts.reverseHeaders) {
     ss.getSheetByName('Invitaciones').grid.forEach((r) => r.reverse());
     ss.getSheetByName('Respuestas').grid.forEach((r) => r.reverse());
@@ -272,7 +278,10 @@ function makeEnv(opts = {}) {
       },
       getRemainingDailyQuota: () => state.quota,
     },
-    Utilities: { formatDate },
+    Utilities: {
+      formatDate,
+      newBlob: (content, type, name) => ({ content, type, name }),
+    },
     Session: { getScriptTimeZone: () => 'Europe/Madrid' },
   };
   vm.createContext(ctx);
@@ -528,6 +537,7 @@ test('GET reassembles the latest response in POST shape', () => {
     lodging: 'Hotel en Cardona',
     song: 'September - Earth, Wind & Fire',
     message: '¡Qué ganas!',
+    email: '',
   });
 });
 
@@ -620,16 +630,16 @@ const SUMMARY_DEFAULT = {
   B2: '=COUNTA(Invitaciones!$A$2:$A$2000)',
   B3: '=COUNTIF(Invitaciones!$I$2:$I$2000,"respondida")',
   B4: '=COUNTIF(Invitaciones!$I$2:$I$2000,"pendiente")',
-  B5: '=COUNTIFS(Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
-  B6: '=COUNTIFS(Respuestas!$H$2:$H$2000,"adulto",Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
-  B7: '=COUNTIFS(Respuestas!$H$2:$H$2000,"infantil",Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
-  B8: '=COUNTIFS(Respuestas!$H$2:$H$2000,"vegetariano",Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
-  B9: '=COUNTIFS(Respuestas!$J$2:$J$2000,"ida",Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
-  B10: '=COUNTIFS(Respuestas!$J$2:$J$2000,"vuelta",Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
-  B11: '=COUNTIFS(Respuestas!$J$2:$J$2000,"ambos",Respuestas!$E$2:$E$2000,"sí",Respuestas!$N$2:$N$2000,"sí")',
+  B5: '=COUNTIFS(Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
+  B6: '=COUNTIFS(Respuestas!$H$2:$H$2000,"adulto",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
+  B7: '=COUNTIFS(Respuestas!$H$2:$H$2000,"infantil",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
+  B8: '=COUNTIFS(Respuestas!$H$2:$H$2000,"vegetariano",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
+  B9: '=COUNTIFS(Respuestas!$J$2:$J$2000,"ida",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
+  B10: '=COUNTIFS(Respuestas!$J$2:$J$2000,"vuelta",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
+  B11: '=COUNTIFS(Respuestas!$J$2:$J$2000,"ambos",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
   B12: '=MAX(0,DATE(2027,4,30)-TODAY())',
-  D2: '=IFERROR(FILTER(Respuestas!$F$2:$F$2000&": "&Respuestas!$I$2:$I$2000,Respuestas!$I$2:$I$2000<>"",Respuestas!$N$2:$N$2000="sí"),"—")',
-  E2: '=IFERROR(UNIQUE(FILTER(Respuestas!$L$2:$L$2000,Respuestas!$L$2:$L$2000<>"",Respuestas!$N$2:$N$2000="sí")),"—")',
+  D2: '=IFERROR(FILTER(Respuestas!$F$2:$F$2000&": "&Respuestas!$I$2:$I$2000,Respuestas!$I$2:$I$2000<>"",Respuestas!$O$2:$O$2000="sí"),"—")',
+  E2: '=IFERROR(UNIQUE(FILTER(Respuestas!$L$2:$L$2000,Respuestas!$L$2:$L$2000<>"",Respuestas!$O$2:$O$2000="sí")),"—")',
   F2: '=IFERROR(FILTER(Invitaciones!$A$2:$A$2000&" · "&Invitaciones!$B$2:$B$2000,Invitaciones!$I$2:$I$2000="pendiente"),"—")',
 };
 const summaryCell = (sum, ref) => {
@@ -642,7 +652,7 @@ test('setup(): tabs, estado formula, exact Resumen formulas, validation', () => 
   env.ctx.setup();
   assert.equal(
     env.ss.getSheetByName('Invitaciones').grid[1][8],
-    '=IF(A2="","",IF(COUNTIFS(Respuestas!$B$2:$B$2000,A2,Respuestas!$N$2:$N$2000,"sí")>0,"respondida","pendiente"))',
+    '=IF(A2="","",IF(COUNTIFS(Respuestas!$B$2:$B$2000,A2,Respuestas!$O$2:$O$2000,"sí")>0,"respondida","pendiente"))',
   );
   const sum = env.ss.getSheetByName('Resumen');
   assert.ok(sum, 'Resumen sheet created');
@@ -657,21 +667,21 @@ test('setup(): Resumen letters follow header positions when columns are reversed
   const env = makeEnv({ reverseHeaders: true });
   env.ctx.setup();
   const sum = env.ss.getSheetByName('Resumen');
-  // Respuestas (14 cols reversed): nombre_completo=I, alergias=F, cancion=C, vigente=A.
+  // Respuestas (15 cols reversed): nombre_completo=J, alergias=G, cancion=D, asiste=K, vigente=A.
   // Invitaciones (9 cols reversed): codigo=I, nombre_invitacion=H, estado=A.
   assert.equal(
     summaryCell(sum, 'D2'),
-    '=IFERROR(FILTER(Respuestas!$I$2:$I$2000&": "&Respuestas!$F$2:$F$2000,Respuestas!$F$2:$F$2000<>"",Respuestas!$A$2:$A$2000="sí"),"—")',
+    '=IFERROR(FILTER(Respuestas!$J$2:$J$2000&": "&Respuestas!$G$2:$G$2000,Respuestas!$G$2:$G$2000<>"",Respuestas!$A$2:$A$2000="sí"),"—")',
   );
   assert.equal(
     summaryCell(sum, 'E2'),
-    '=IFERROR(UNIQUE(FILTER(Respuestas!$C$2:$C$2000,Respuestas!$C$2:$C$2000<>"",Respuestas!$A$2:$A$2000="sí")),"—")',
+    '=IFERROR(UNIQUE(FILTER(Respuestas!$D$2:$D$2000,Respuestas!$D$2:$D$2000<>"",Respuestas!$A$2:$A$2000="sí")),"—")',
   );
   assert.equal(
     summaryCell(sum, 'F2'),
     '=IFERROR(FILTER(Invitaciones!$I$2:$I$2000&" · "&Invitaciones!$H$2:$H$2000,Invitaciones!$A$2:$A$2000="pendiente"),"—")',
   );
-  assert.equal(summaryCell(sum, 'B5'), '=COUNTIFS(Respuestas!$J$2:$J$2000,"sí",Respuestas!$A$2:$A$2000,"sí")');
+  assert.equal(summaryCell(sum, 'B5'), '=COUNTIFS(Respuestas!$K$2:$K$2000,"sí",Respuestas!$A$2:$A$2000,"sí")');
 });
 
 test('Resumen deadline is derived from DEADLINE_ISO, not hard-coded', () => {
@@ -744,6 +754,149 @@ test('generateCodes fills only named rows without code, unique, from the safe al
   const codes = inv.grid.slice(4, 44).map((r) => r[0]);
   for (const c of codes) assert.match(c, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
   assert.equal(inv.grid[inv.grid.length - 1][0], '');
+});
+
+// Guest confirmation: the emails addressed to the guest (not to NOTIFY_TO).
+const GUEST = 'invitado@ejemplo.com';
+const guestMails = (env) => env.state.outbox.filter((o) => o.to === GUEST);
+
+test('guest email: attending sends a confirmation with the .ics attached and the edit link', () => {
+  const env = makeEnv();
+  assert.equal(post(env, { ...yes2(), email: GUEST }).ok, true);
+  const mails = guestMails(env);
+  assert.equal(mails.length, 1);
+  const m = mails[0];
+  assert.equal(m.subject, 'Confirmación de asistencia · Boda de Irlanda & Tomas');
+  assert.equal(m.name, 'Irlanda & Tomas');
+  assert.equal(m.replyTo, 'a@x.com'); // first NOTIFY_TO recipient
+  assert.match(m.body, /^Hola, Familia de prueba 1/);
+  assert.match(m.body, /26 de junio de 2027 en Casa Miralles, Cataluña/);
+  assert.match(m.body, /Ana Pérez Ruiz · menú: Adulto/);
+  assert.match(m.body, /Pablo Ruiz · menú: Vegetariano · alergias: frutos secos/);
+  assert.match(m.body, /hasta el 30 de abril de 2027 en: https:\/\/boda\.irlanda\.tomasmadariaga\.com\/rsvp\?c=TEST02/);
+  assert.match(m.htmlBody, /<a href="https:\/\/boda\.irlanda\.tomasmadariaga\.com\/rsvp\?c=TEST02"/);
+  assert.equal(m.attachments.length, 1);
+  const ics = m.attachments[0];
+  assert.equal(ics.name, 'boda-irlanda-tomas.ics');
+  assert.equal(ics.type, 'text/calendar');
+  assert.match(ics.content, /^BEGIN:VCALENDAR\r\n/);
+  assert.ok(ics.content.includes('\r\nDTSTART:20270626T142000Z\r\n'));
+  assert.ok(ics.content.includes('\r\nLOCATION:Casa Miralles\\, Cataluña\r\n'));
+  assert.ok(ics.content.includes('\r\nUID:boda-test02@boda.irlanda.tomasmadariaga.com\r\n'));
+  assert.ok(ics.content.includes('\r\nMETHOD:PUBLISH\r\n'));
+  assert.ok(ics.content.endsWith('END:VCALENDAR\r\n'));
+  assert.ok(!/[^\r]\n/.test(ics.content), 'CRLF line endings only');
+});
+
+test('guest email: not attending sends a short reply without attachment', () => {
+  const env = makeEnv();
+  assert.equal(post(env, { ...no3(), email: GUEST }).ok, true);
+  const mails = guestMails(env);
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].subject, 'Hemos recibido su respuesta · Boda de Irlanda & Tomas');
+  assert.match(mails[0].body, /Sentimos mucho que no puedan acompañarnos/);
+  assert.equal(mails[0].attachments, undefined);
+});
+
+test('guest email: a modification says the changes were received', () => {
+  const env = makeEnv();
+  post(env, { ...yes2(), email: GUEST });
+  post(env, { ...yes1(), email: GUEST });
+  const second = guestMails(env)[1];
+  assert.match(second.body, /Hemos recibido los cambios en su respuesta\./);
+  assert.ok(!second.body.includes('Hemos recibido su confirmación'));
+});
+
+test('guest email: not sent when the email is absent or empty', () => {
+  const env = makeEnv();
+  post(env, yes2());
+  post(env, { ...yes2(), email: '' });
+  assert.equal(guestMails(env).length, 0);
+  assert.equal(env.state.outbox.length, 2); // only the NOTIFY_TO mails
+});
+
+test('guest email: values are HTML-escaped in htmlBody', () => {
+  const env = makeEnv();
+  const body = yes2();
+  body.people[0].fullName = 'Ana <img src=x onerror=alert(1)>';
+  body.people[0].allergies = 'nueces & "miel"';
+  post(env, { ...body, email: GUEST });
+  const html = guestMails(env)[0].htmlBody;
+  assert.ok(!html.includes('<img'));
+  assert.ok(html.includes('Ana &lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(html.includes('nueces &amp; &quot;miel&quot;'));
+});
+
+test('invalid email: invalid with details "email", nothing saved, no mail', () => {
+  const env = makeEnv();
+  assert.deepEqual(post(env, { ...yes2(), email: 'no-es-un-email' }), {
+    ok: false,
+    error: 'invalid',
+    details: 'email',
+  });
+  assert.deepEqual(post(env, { ...yes2(), email: 'a b@x.com' }), { ok: false, error: 'invalid', details: 'email' });
+  assert.deepEqual(post(env, { ...no3(), email: 'x@y' }), { ok: false, error: 'invalid', details: 'email' });
+  assert.deepEqual(post(env, { ...yes2(), email: 'x'.repeat(250) + '@a.es' }), {
+    ok: false,
+    error: 'invalid',
+    details: 'email',
+  });
+  assert.equal(rows(env, 'Respuestas').length, 0);
+  assert.equal(env.state.outbox.length, 0);
+});
+
+test('email is stored on every row of the version and returned by GET', () => {
+  const env = makeEnv();
+  assert.equal(post(env, { ...yes2(), email: GUEST }).ok, true);
+  const resp = rows(env, 'Respuestas');
+  assert.equal(resp.length, 2);
+  assert.deepEqual(
+    resp.map((r) => r.email),
+    [GUEST, GUEST],
+  );
+  assert.equal(get(env, 'TEST02').response.email, GUEST);
+});
+
+test('old sheet without the email column: the RSVP still saves and the guest still gets the mail', () => {
+  const env = makeEnv({ noEmailColumn: true });
+  assert.equal(env.ss.getSheetByName('Respuestas').grid[0].includes('email'), false);
+  assert.deepEqual(post(env, { ...yes2(), email: GUEST }), {
+    ok: true,
+    savedAt: '2027-02-01T18:00:00+01:00',
+    weekend: true,
+  });
+  const resp = rows(env, 'Respuestas');
+  assert.equal(resp.length, 2);
+  assert.equal(resp[0].nombre_completo, 'Ana Pérez Ruiz');
+  assert.equal(resp[0].email, undefined);
+  assert.equal(get(env, 'TEST02').response.email, '');
+  assert.equal(guestMails(env).length, 1);
+  assert.equal(post(env, no3()).ok, true);
+  assert.equal(rows(env, 'Respuestas').length, 3);
+});
+
+test('quota 0: the RSVP is saved, but no guest mail is sent', () => {
+  const env = makeEnv({ quota: 0 });
+  assert.deepEqual(post(env, { ...yes2(), email: GUEST }), {
+    ok: true,
+    savedAt: '2027-02-01T18:00:00+01:00',
+    weekend: true,
+  });
+  assert.equal(rows(env, 'Respuestas').length, 2);
+  assert.equal(env.state.outbox.length, 0);
+  assert.ok(env.state.errors.some((e) => e.startsWith('confirmGuest: no email quota')));
+});
+
+test('guest mail failure does not break the save', () => {
+  const env = makeEnv();
+  env.state.mailFail = true;
+  assert.deepEqual(post(env, { ...no3(), email: GUEST }), {
+    ok: true,
+    savedAt: '2027-02-01T18:00:00+01:00',
+    weekend: false,
+  });
+  assert.equal(rows(env, 'Respuestas').length, 1);
+  assert.ok(env.state.errors.some((e) => e.startsWith('confirmGuest')));
 });
 
 // ------------------------------------------------------------------ runner

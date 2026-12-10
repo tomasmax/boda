@@ -2,6 +2,7 @@
 // Mounted with onPage (scripts/page.ts) and reads location.search inside init.
 import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
 import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
+import { isValidOptionalEmail } from '../lib/rsvp-email';
 import { withBase } from '../lib/url';
 import { onPage } from './page';
 
@@ -18,6 +19,7 @@ interface Draft {
   song: string;
   messageYes: string;
   messageNo: string;
+  email: string;
   step: number;
 }
 
@@ -50,6 +52,7 @@ const emptyDraft = (primary: string): Draft => ({
   song: '',
   messageYes: '',
   messageNo: '',
+  email: '',
   step: 1,
 });
 
@@ -63,6 +66,7 @@ function draftFrom(r: ResponseBody): Draft {
     song: r.song ?? '',
     messageYes: r.attending ? (r.message ?? '') : '',
     messageNo: r.attending ? '' : (r.message ?? ''),
+    email: r.email ?? '',
     step: 4,
   };
 }
@@ -195,6 +199,7 @@ function mount(root: HTMLElement): () => void {
       song: $<HTMLInputElement>('#song').value,
       messageYes: $<HTMLTextAreaElement>('#msg-yes').value,
       messageNo: $<HTMLTextAreaElement>('#msg-no').value,
+      email: $<HTMLInputElement>('#email').value,
       step,
     };
   }
@@ -211,6 +216,7 @@ function mount(root: HTMLElement): () => void {
     $<HTMLInputElement>('#song').value = d.song;
     $<HTMLTextAreaElement>('#msg-yes').value = d.messageYes;
     $<HTMLTextAreaElement>('#msg-no').value = d.messageNo;
+    $<HTMLInputElement>('#email').value = d.email ?? '';
   }
 
   // ----- Validation -----
@@ -221,6 +227,11 @@ function mount(root: HTMLElement): () => void {
       return form.querySelector('input[name="transport"]:checked') ? null : 'Elijan una opción de transporte.';
     }
     if (kind === 'menu') return f.querySelector('input:checked') ? null : 'Elijan un menú para esta persona.';
+    if (kind === 'email') {
+      return isValidOptionalEmail(f.querySelector<HTMLInputElement>('input')!.value)
+        ? null
+        : 'Escriban un email válido, por ejemplo nombre@correo.com.';
+    }
     const value = f.querySelector<HTMLInputElement>('input')!.value.trim();
     if (kind === 'code') return value.length === 6 ? null : 'Escriban los 6 caracteres de su código.';
     if (value.length >= 2) return null;
@@ -262,6 +273,7 @@ function mount(root: HTMLElement): () => void {
     if (kind === 'attending') return 'Asistencia';
     if (kind === 'transport') return 'Transporte';
     if (kind === 'code') return 'Código';
+    if (kind === 'email') return 'Email para la confirmación';
     const who = f.closest<HTMLElement>('[data-person]')!.querySelector('[data-person-title]')!.textContent;
     return `${who}: ${kind === 'name' ? 'nombre completo' : 'menú'}`;
   }
@@ -269,7 +281,7 @@ function mount(root: HTMLElement): () => void {
   function validate(n: number): HTMLElement[] {
     const fields =
       n === 1
-        ? [$('[data-field="attending"]')]
+        ? [$('[data-field="attending"]'), $('[data-field="email"]')]
         : n === 3
           ? [$('[data-field="transport"]')]
           : n === 2
@@ -362,8 +374,10 @@ function mount(root: HTMLElement): () => void {
       return `<div class="summary__group"><div class="summary__head"><p class="summary__title">${title}</p>${edit}</div>${extra}<dl class="summary__list">${dl}</dl></div>`;
     };
 
+    // The email sits in step 1, so it is part of the "Asistencia" group for both answers.
+    const emailRows: [string, string][] = d.email.trim() ? [['Email', d.email.trim()]] : [];
     if (d.attending !== 'yes') {
-      const rows: [string, string][] = [['Respuesta', 'No podremos ir']];
+      const rows: [string, string][] = [['Respuesta', 'No podremos ir'], ...emailRows];
       if (d.messageNo.trim()) rows.push(['Mensaje', d.messageNo.trim()]);
       box.innerHTML = group('Asistencia', 1, rows);
       return;
@@ -380,7 +394,7 @@ function mount(root: HTMLElement): () => void {
     if (d.song.trim()) logistics.push(['Canción', d.song.trim()]);
     if (d.messageYes.trim()) logistics.push(['Mensaje', d.messageYes.trim()]);
     box.innerHTML =
-      group('Asistencia', 1, [['Respuesta', 'Sí, allí estaremos']]) +
+      group('Asistencia', 1, [['Respuesta', 'Sí, allí estaremos'], ...emailRows]) +
       group(d.people.length > 1 ? 'Personas' : 'Persona', 2, [], people) +
       group('Logística', 3, logistics);
   }
@@ -434,9 +448,10 @@ function mount(root: HTMLElement): () => void {
           }))
         : [],
     };
-    const opt = (k: 'lodging' | 'song' | 'message', v: string) => {
+    const opt = (k: 'lodging' | 'song' | 'message' | 'email', v: string) => {
       if (v.trim()) p[k] = v.trim();
     };
+    opt('email', d.email);
     if (yes) {
       p.transport = d.transport as RsvpPayload['transport'];
       opt('lodging', d.lodging);
@@ -473,6 +488,7 @@ function mount(root: HTMLElement): () => void {
   slowHint.textContent = 'Puede tardar unos segundos. No cierren la página.';
   alertBox.before(slowHint);
   const SLOW_HINT_MS = 5000;
+  const BUSY_RETRY_MS = 2000;
 
   const sameNames = (a: ResponseBody, b: ResponseBody) =>
     a.attending === b.attending &&
@@ -502,6 +518,7 @@ function mount(root: HTMLElement): () => void {
       lodging: p.lodging,
       song: p.song,
       message: p.message,
+      email: p.email,
     };
     setView('success', true);
     say('Hemos recibido su respuesta.');
@@ -515,6 +532,11 @@ function mount(root: HTMLElement): () => void {
     alertBox.hidden = true;
     const hintTimer = window.setTimeout(() => (slowHint.hidden = false), SLOW_HINT_MS);
     let res = await submitRsvp(p, ctx);
+    // "busy": another submission held the sheet lock for 10 s. Nothing was saved, so retry once quietly.
+    if (alive && !res.ok && res.error === 'busy') {
+      await new Promise((r) => window.setTimeout(r, BUSY_RETRY_MS));
+      if (alive) res = await submitRsvp(p, ctx);
+    }
     if (alive && !res.ok && (res.error === 'network' || res.error === 'timeout') && (await confirmSaved(p))) {
       res = { ok: true, savedAt: new Date().toISOString(), weekend: !!inv?.weekend && p.attending };
     }
@@ -530,7 +552,8 @@ function mount(root: HTMLElement): () => void {
         $('[data-closed-summary]').hidden = true;
         return setView('closed', true);
       }
-      const retryable = res.error === 'network' || res.error === 'timeout' || res.error === 'server';
+      const retryable =
+        res.error === 'network' || res.error === 'timeout' || res.error === 'server' || res.error === 'busy';
       const retry = retryable ? () => lastPayload && send(lastPayload) : undefined;
       showAlert(ERR_COPY[res.error] ?? ERR_COPY.invalid, retry);
     }

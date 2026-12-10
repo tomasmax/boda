@@ -20,7 +20,7 @@ Look up an invitation. The code is case-insensitive and trimmed.
   },
   "closed": false,                     // true after 2027-04-30T23:59:00+02:00
   "deadline": "2027-04-30T23:59:00+02:00",
-  "response": null                     // or the current (vigente) response, same shape as POST body minus code
+  "response": null                     // or the current (vigente) response, same shape as POST body minus code (email: "" when none)
 }
 // not found
 { "ok": false, "error": "not_found" }
@@ -42,10 +42,17 @@ Look up an invitation. The code is case-insensitive and trimmed.
   "transport": "ambos",                         // "ida" | "vuelta" | "ambos" | "no"   (required if attending)
   "lodging": "Hotel en Cardona",                // optional, ≤200 chars
   "song": "September - Earth, Wind & Fire",     // optional, ≤200 chars
-  "message": "¡Qué ganas!"                      // optional, ≤1000 chars
+  "message": "¡Qué ganas!",                     // optional, ≤1000 chars
+  "email": "ana@ejemplo.com"                    // optional, ≤254 chars, see below
 }
 ```
-Validation: the code must exist. If attending, `1 ≤ people.length ≤ 1 + maxCompanions`, `people[0].role = principal`, `fullName` is 2–120 chars, `menu ∈ {adulto, infantil, vegetariano}`, `allergies` ≤ 300 chars. The deadline must not have passed. Rate limit: 10 submissions per code per day.
+Validation: the code must exist. If attending, `1 ≤ people.length ≤ 1 + maxCompanions`, `people[0].role = principal`, `fullName` is 2–120 chars, `menu ∈ {adulto, infantil, vegetariano}`, `allergies` ≤ 300 chars. `email` is optional: empty or absent is fine; otherwise it must be ≤254 chars and match `^[^\s@]+@[^\s@]+\.[^\s@]+$` (invalid → `invalid` with `details: "email"`). The deadline must not have passed. Rate limit: 10 submissions per code per day.
+
+### Guest confirmation email
+After a successful save, if `email` is set, the API sends one email to it (`MailApp`, sender name "Irlanda & Tomas", `replyTo` = first address of `NOTIFY_TO`). It never affects the response: a failure, or no quota left (`MailApp.getRemainingDailyQuota() < 1`), is logged and skipped.
+- Attending: subject "Confirmación de asistencia · Boda de Irlanda & Tomas", with the people, transport and the edit link, and `boda-irlanda-tomas.ics` attached (same event as the site's "Añadir al calendario").
+- Not attending: subject "Hemos recibido su respuesta · Boda de Irlanda & Tomas", no attachment.
+- A change (version > 1) says "Hemos recibido los cambios en su respuesta" instead.
 
 ```json
 { "ok": true, "savedAt": "2027-02-01T18:22:10+01:00", "weekend": true }
@@ -65,7 +72,8 @@ Same contract, stored in localStorage. The mock is used only in `astro dev` when
 
 ## Sheet
 - **Invitaciones**: `codigo | nombre_invitacion | invitado_principal | acompanantes_max | fin_de_semana | grupo | notas | enlace (formula) | estado (formula)`
-- **Respuestas** (one row per person; a "no" answer = 1 row with an empty person): `fecha | codigo | nombre_invitacion | version | asiste | nombre_completo | rol | menu | alergias | transporte | alojamiento | cancion | mensaje | vigente`
+- **Respuestas** (one row per person; a "no" answer = 1 row with an empty person): `fecha | codigo | nombre_invitacion | version | asiste | nombre_completo | rol | menu | alergias | transporte | alojamiento | cancion | mensaje | email | vigente`
+  - `email` is optional for the script: a sheet without this column still saves responses (the email is not stored, the guest mail is still sent). Existing sheets get the header added by hand (see `apps-script/README.md`).
 - **Resumen**: formulas only.
 
 Private page URL (for `weekend:true`): `/fds-jmv3bkvv`. The front adds it to the success view only after a POST with `weekend:true`; it does not appear in the HTML of `/rsvp`.

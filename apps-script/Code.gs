@@ -29,8 +29,16 @@ var ROLE_COMPANION = 'acompanante';
 var INV_HEADERS = ['codigo', 'nombre_invitacion', 'invitado_principal', 'acompanantes_max',
   'fin_de_semana', 'grupo', 'notas', 'enlace', 'estado'];
 var RESP_HEADERS = ['fecha', 'codigo', 'nombre_invitacion', 'version', 'asiste', 'nombre_completo',
-  'rol', 'menu', 'alergias', 'transporte', 'alojamiento', 'cancion', 'mensaje', 'vigente'];
-var LIMITS = { lodging: 200, song: 200, message: 1000, fullName: 120, allergies: 300 };
+  'rol', 'menu', 'alergias', 'transporte', 'alojamiento', 'cancion', 'mensaje', 'email', 'vigente'];
+// Sheets created before the email column existed lack it: the code skips it instead of failing.
+var RESP_OPTIONAL_HEADERS = ['email'];
+var RESP_REQUIRED_HEADERS = RESP_HEADERS.filter(function (h) { return RESP_OPTIONAL_HEADERS.indexOf(h) < 0; });
+var LIMITS = { lodging: 200, song: 200, message: 1000, fullName: 120, allergies: 300, email: 254 };
+// Same shape check as the form: something@something.something, no spaces.
+var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var MENU_LABEL = { adulto: 'Adulto', infantil: 'Infantil', vegetariano: 'Vegetariano' };
+var TRANSPORT_LABEL = { ida: 'Ida', vuelta: 'Vuelta', ambos: 'Ambos', no: 'No' };
+var GUEST_EDIT_UNTIL = '30 de abril de 2027';
 // Control chars, bidi controls, zero-width chars and BOM: replaced by a space.
 var INVISIBLE_CODES = [0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2028, 0x2029, 0x2066, 0x2067, 0x2068, 0x2069, 0xFEFF];
 var CONTROL_RE = new RegExp('[\\x00-\\x1F\\x7F-\\x9F' + INVISIBLE_CODES.map(function (cp) { return String.fromCharCode(cp); }).join('') + ']', 'g');
@@ -89,6 +97,7 @@ function doPost(e) {
     }
 
     notify_(code, inv, v.data, saved.version, saved.savedAt); // never throws
+    confirmGuest_(code, inv, v.data, saved.version); // never throws
     return json_({ ok: true, savedAt: saved.savedAt, weekend: inv.weekend });
   } catch (err) {
     console.error('doPost: ' + err);
@@ -206,7 +215,7 @@ function findInvitation_(code) {
 // Latest vigente response for a code, in the POST shape (without code).
 function currentResponse_(code) {
   var t = table_(SHEET_RESP);
-  need_(t.map, RESP_HEADERS);
+  need_(t.map, RESP_REQUIRED_HEADERS);
   var m = t.map;
   var rows = t.rows.filter(function (r) {
     return normCode_(r[m.codigo]) === code && isYes_(r[m.vigente]);
@@ -234,7 +243,8 @@ function currentResponse_(code) {
     transport: cellStr_(first[m.transporte]),
     lodging: cellStr_(first[m.alojamiento]),
     song: cellStr_(first[m.cancion]),
-    message: cellStr_(first[m.mensaje])
+    message: cellStr_(first[m.mensaje]),
+    email: m.email === undefined ? '' : cellStr_(first[m.email])
   };
 }
 
@@ -263,6 +273,9 @@ function validate_(b, inv) {
   if (song.error) return song;
   var message = optionalText_(b.message, LIMITS.message, 'message');
   if (message.error) return message;
+  var email = optionalText_(b.email, LIMITS.email, 'email');
+  if (email.error) return email;
+  if (email.value && !EMAIL_RE.test(email.value)) return bad_('email');
 
   var data = {
     attending: b.attending,
@@ -270,7 +283,8 @@ function validate_(b, inv) {
     transport: 'no',
     lodging: lodging.value,
     song: song.value,
-    message: message.value
+    message: message.value,
+    email: email.value
   };
 
   if (!b.attending) return { data: data }; // "no" stores one row without person fields
@@ -344,7 +358,7 @@ function countNotFound_() {
 
 function writeResponse_(code, inv, data) {
   var t = table_(SHEET_RESP);
-  need_(t.map, RESP_HEADERS);
+  need_(t.map, RESP_REQUIRED_HEADERS);
   var m = t.map;
   var now = new Date();
 
@@ -374,10 +388,12 @@ function writeResponse_(code, inv, data) {
       alojamiento: data.lodging ? cell_(data.lodging) : '',
       cancion: data.song ? cell_(data.song) : '',
       mensaje: data.message ? cell_(data.message) : '',
+      email: data.email ? cell_(data.email) : '',
       vigente: 'sí'
     };
     var row = new Array(width).fill('');
-    RESP_HEADERS.forEach(function (h) { row[m[h]] = vals[h]; });
+    // Optional columns missing from an older sheet are skipped.
+    RESP_HEADERS.forEach(function (h) { if (m[h] !== undefined) row[m[h]] = vals[h]; });
     return row;
   });
 
@@ -470,6 +486,115 @@ function notify_(code, inv, data, version, savedAt) {
     });
   } catch (err) {
     console.error('notify: ' + err);
+  }
+}
+
+// ---------------------------------------------------------------- guest confirmation (never throws)
+
+// Subject, plain body and HTML body of the guest email. Every guest value goes through esc_ in the HTML.
+function guestMail_(code, inv, data, version) {
+  var editUrl = SITE + '/rsvp?c=' + code;
+  var lines = [];
+  var html = [];
+  var para = function (text, inner) {
+    lines.push(text, '');
+    html.push('<p style="margin:0 0 16px">' + (inner || esc_(text)) + '</p>');
+  };
+  var items = function (arr) {
+    arr.forEach(function (s) { lines.push('- ' + s); });
+    lines.push('');
+    html.push('<ul style="margin:0 0 16px;padding-left:20px">' +
+      arr.map(function (s) { return '<li>' + esc_(s) + '</li>'; }).join('') + '</ul>');
+  };
+  var editLink = '<a href="' + esc_(editUrl) + '" style="color:#49171D">' + esc_(editUrl) + '</a>';
+  var editText = 'Si necesitan cambiar algo, pueden hacerlo hasta el ' + GUEST_EDIT_UNTIL + ' en: ';
+  var editPara = function () { para(editText + editUrl, esc_(editText) + editLink); };
+  var signOff = function () { para('Con cariño,'); para('Irlanda & Tomas'); };
+
+  if (data.attending) {
+    para('Hola, ' + inv.name);
+    para(version > 1
+      ? 'Hemos recibido los cambios en su respuesta.'
+      : 'Hemos recibido su confirmación para nuestra boda el 26 de junio de 2027 en Casa Miralles, Cataluña.');
+    para('Estas son las personas de su invitación:');
+    items(data.people.map(function (p) {
+      return p.fullName + ' · menú: ' + MENU_LABEL[p.menu] +
+        (p.allergies ? ' · alergias: ' + p.allergies : '');
+    }));
+    para('Transporte: ' + TRANSPORT_LABEL[data.transport]);
+    editPara();
+    para('Les adjuntamos la invitación para su calendario.');
+    signOff();
+  } else {
+    para('Hola, ' + inv.name);
+    para('Gracias por su respuesta. Sentimos mucho que no puedan acompañarnos en nuestra boda.');
+    editPara();
+    signOff();
+  }
+
+  var heading = data.attending ? 'Confirmación de asistencia' : 'Hemos recibido su respuesta';
+  return {
+    subject: data.attending
+      ? 'Confirmación de asistencia · Boda de Irlanda & Tomas'
+      : 'Hemos recibido su respuesta · Boda de Irlanda & Tomas',
+    body: lines.join('\n').trim(),
+    htmlBody: '<div style="font-family:Georgia,serif;color:#49171D;background:#ffffff;font-size:16px;line-height:1.5;max-width:560px">' +
+      '<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;color:#49171D;margin:0 0 16px">' +
+      esc_(heading) + '</h1>' + html.join('') + '</div>'
+  };
+}
+
+// RFC 5545 text escaping for SUMMARY, LOCATION and DESCRIPTION.
+function icsText_(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+
+// Calendar invitation: same event as src/lib/rsvp-ics.ts (the site's download). Times in UTC.
+function icsFile_(code) {
+  var stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Irlanda y Tomas//RSVP//ES',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    'UID:boda-' + code.toLowerCase() + '@boda.irlanda.tomasmadariaga.com',
+    'DTSTAMP:' + stamp,
+    'DTSTART:20270626T142000Z',
+    'DTEND:20270627T000000Z',
+    'SUMMARY:' + icsText_('Boda de Irlanda & Tomas'),
+    'LOCATION:' + icsText_('Casa Miralles, Cataluña'),
+    'DESCRIPTION:' + icsText_('Más información: ' + SITE),
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n') + '\r\n';
+}
+
+// Confirmation to the guest, only when they gave an email. Skipped when the daily quota is used up.
+// The RSVP is already saved when this runs, so any failure is logged and swallowed.
+function confirmGuest_(code, inv, data, version) {
+  try {
+    if (!data.email) return;
+    if (MailApp.getRemainingDailyQuota() < 1) {
+      console.error('confirmGuest: no email quota left');
+      return;
+    }
+    var mail = guestMail_(code, inv, data, version);
+    var to = recipients_();
+    var msg = {
+      to: data.email,
+      name: 'Irlanda & Tomas',
+      subject: mail.subject,
+      body: mail.body,
+      htmlBody: mail.htmlBody
+    };
+    if (to.length) msg.replyTo = to[0];
+    if (data.attending) {
+      msg.attachments = [Utilities.newBlob(icsFile_(code), 'text/calendar', 'boda-irlanda-tomas.ics')];
+    }
+    MailApp.sendEmail(msg);
+  } catch (err) {
+    console.error('confirmGuest: ' + err);
   }
 }
 
@@ -567,7 +692,7 @@ function setup() {
   setColumnRule_(inv, im, 'fin_de_semana', listRule_(['sí', 'no']));
 
   var rm = headerMap_(resp);
-  need_(rm, RESP_HEADERS);
+  need_(rm, RESP_REQUIRED_HEADERS);
   setColumnRule_(resp, rm, 'asiste', listRule_(['sí', 'no']));
   setColumnRule_(resp, rm, 'vigente', listRule_(['sí', 'no']));
   setColumnRule_(resp, rm, 'menu', listRule_(MENUS));
@@ -606,7 +731,7 @@ function deadlineFormula_() {
 // Keep the two forms apart: mixing them is what broke the FILTER formulas before.
 function writeResumen_(sum, im, rm) {
   need_(im, ['codigo', 'nombre_invitacion', 'estado']);
-  need_(rm, RESP_HEADERS);
+  need_(rm, RESP_REQUIRED_HEADERS);
   var I = function (name) { return 'Invitaciones!' + absRange_(im[name]); };
   var R = function (name) { return 'Respuestas!' + absRange_(rm[name]); };
   // COUNTIFS criteria pairs: people attending in the current (vigente) version.
