@@ -659,6 +659,11 @@ function ensureSheet_(name, headers) {
   var sh = ss.getSheetByName(name) || ss.insertSheet(name);
   if (sh.getLastColumn() === 0 || cellStr_(sh.getRange(1, 1).getValue()) === '') {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  } else {
+    // Existing sheet: append any header added in a later version (e.g. email). Columns are found by name.
+    var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(key_);
+    var missing = headers.filter(function (h) { return have.indexOf(key_(h)) < 0; });
+    if (missing.length) sh.getRange(1, sh.getLastColumn() + 1, 1, missing.length).setValues([missing]);
   }
   sh.setFrozenRows(1);
   sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold');
