@@ -1,15 +1,15 @@
 ---
 /*
- * Parte pública: una sola página con todas las secciones en orden.
- * Cada sección es un componente que lee su propio contenido de src/content.
- * Orden: Nav, Hero, Countdown, Lugar, Timeline, DressCode, Stays, Transport, RsvpTeaser, Gift, Faq, Contact, Footer.
+ * Public part: a single page with all the sections in order.
+ * Each section is a component that reads its own content from src/content.
+ * Order: Nav, Hero, Countdown, Venue, Timeline, DressCode, Stays, Transport, RsvpTeaser, Gift, Faq, Closing (contact + footer).
  */
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
 import Countdown from '../components/Countdown.astro';
-import Lugar from '../components/Lugar.astro';
+import Venue from '../components/Venue.astro';
 import Timeline from '../components/Timeline.astro';
 import DressCode from '../components/DressCode.astro';
 import Stays from '../components/Stays.astro';
@@ -17,19 +17,18 @@ import Transport from '../components/Transport.astro';
 import RsvpTeaser from '../components/RsvpTeaser.astro';
 import Faq from '../components/Faq.astro';
 import Gift from '../components/Gift.astro';
-import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
+import Closing from '../components/Closing.astro';
 
 const site = (await getCollection('site'))[0];
-if (!site) throw new Error('Falta src/content/site/site.md');
+if (!site) throw new Error('Missing src/content/site/site.md');
 
-// Avisos de desarrollo: huecos "TODO" del contenido público. No aparecen en el build de producción.
-const todos: string[] = [];
+// Development notices: "TODO" gaps in the public content. They do not appear in the production build.
+const todoItems: string[] = [];
 if (import.meta.env.DEV) {
   const sections = await getCollection('sections');
   for (const item of [...(await getCollection('site')), ...sections]) {
     for (const match of JSON.stringify(item.data).matchAll(/TODO[^"\\]*/g)) {
-      todos.push(`${item.id}: ${match[0]}`);
+      todoItems.push(`${item.id}: ${match[0]}`);
     }
   }
 }
@@ -43,23 +42,22 @@ if (import.meta.env.DEV) {
   <main id="contenido">
     <Hero />
     <Countdown />
-    <Lugar />
+    <Venue />
     <Timeline />
     <DressCode />
     <Stays />
     <Transport />
-    <RsvpTeaser />
     <Gift />
     <Faq />
-    <Contact />
+    <RsvpTeaser />
   </main>
-  <Footer />
+  <Closing />
 
   {import.meta.env.DEV && (
-    <aside class="dev-todos" aria-label="Huecos pendientes de contenido">
-      <h2>Pendientes ({todos.length})</h2>
+    <aside class="dev-todo" aria-label="Huecos pendientes de contenido">
+      <h2>Pendientes ({todoItems.length})</h2>
       <ul>
-        {todos.map((t) => (
+        {todoItems.map((t) => (
           <li>{t}</li>
         ))}
       </ul>
@@ -68,7 +66,7 @@ if (import.meta.env.DEV) {
 </Base>
 
 <style>
-  .dev-todos {
+  .dev-todo {
     padding: var(--space-6) var(--gutter);
     border-top: var(--rule-w) solid var(--c-line);
     font-size: var(--fs-secondary);

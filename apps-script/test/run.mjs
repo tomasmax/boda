@@ -616,7 +616,7 @@ test('header-driven lookup survives reordered columns', () => {
 });
 
 // Exact Resumen formulas for the default headers. cell(row, col) is 1-based.
-const RESUMEN_DEFAULT = {
+const SUMMARY_DEFAULT = {
   B2: '=COUNTA(Invitaciones!$A$2:$A$2000)',
   B3: '=COUNTIF(Invitaciones!$I$2:$I$2000,"respondida")',
   B4: '=COUNTIF(Invitaciones!$I$2:$I$2000,"pendiente")',
@@ -632,7 +632,7 @@ const RESUMEN_DEFAULT = {
   E2: '=IFERROR(UNIQUE(FILTER(Respuestas!$L$2:$L$2000,Respuestas!$L$2:$L$2000<>"",Respuestas!$N$2:$N$2000="sí")),"—")',
   F2: '=IFERROR(FILTER(Invitaciones!$A$2:$A$2000&" · "&Invitaciones!$B$2:$B$2000,Invitaciones!$I$2:$I$2000="pendiente"),"—")',
 };
-const resumenCell = (sum, ref) => {
+const summaryCell = (sum, ref) => {
   const m = /^([A-Z])(\d+)$/.exec(ref);
   return sum.grid[Number(m[2]) - 1][m[1].charCodeAt(0) - 65];
 };
@@ -645,9 +645,9 @@ test('setup(): tabs, estado formula, exact Resumen formulas, validation', () => 
     '=IF(A2="","",IF(COUNTIFS(Respuestas!$B$2:$B$2000,A2,Respuestas!$N$2:$N$2000,"sí")>0,"respondida","pendiente"))',
   );
   const sum = env.ss.getSheetByName('Resumen');
-  assert.ok(sum, 'Resumen created');
-  for (const [ref, formula] of Object.entries(RESUMEN_DEFAULT)) {
-    assert.equal(resumenCell(sum, ref), formula, `Resumen ${ref}`);
+  assert.ok(sum, 'Resumen sheet created');
+  for (const [ref, formula] of Object.entries(SUMMARY_DEFAULT)) {
+    assert.equal(summaryCell(sum, ref), formula, `Resumen ${ref}`);
   }
   assert.ok(env.ss.getSheetByName('Invitaciones').validations.length >= 2);
   assert.equal(env.ss.getSheetByName('Respuestas').frozen, 1);
@@ -660,18 +660,18 @@ test('setup(): Resumen letters follow header positions when columns are reversed
   // Respuestas (14 cols reversed): nombre_completo=I, alergias=F, cancion=C, vigente=A.
   // Invitaciones (9 cols reversed): codigo=I, nombre_invitacion=H, estado=A.
   assert.equal(
-    resumenCell(sum, 'D2'),
+    summaryCell(sum, 'D2'),
     '=IFERROR(FILTER(Respuestas!$I$2:$I$2000&": "&Respuestas!$F$2:$F$2000,Respuestas!$F$2:$F$2000<>"",Respuestas!$A$2:$A$2000="sí"),"—")',
   );
   assert.equal(
-    resumenCell(sum, 'E2'),
+    summaryCell(sum, 'E2'),
     '=IFERROR(UNIQUE(FILTER(Respuestas!$C$2:$C$2000,Respuestas!$C$2:$C$2000<>"",Respuestas!$A$2:$A$2000="sí")),"—")',
   );
   assert.equal(
-    resumenCell(sum, 'F2'),
+    summaryCell(sum, 'F2'),
     '=IFERROR(FILTER(Invitaciones!$I$2:$I$2000&" · "&Invitaciones!$H$2:$H$2000,Invitaciones!$A$2:$A$2000="pendiente"),"—")',
   );
-  assert.equal(resumenCell(sum, 'B5'), '=COUNTIFS(Respuestas!$J$2:$J$2000,"sí",Respuestas!$A$2:$A$2000,"sí")');
+  assert.equal(summaryCell(sum, 'B5'), '=COUNTIFS(Respuestas!$J$2:$J$2000,"sí",Respuestas!$A$2:$A$2000,"sí")');
 });
 
 test('Resumen deadline is derived from DEADLINE_ISO, not hard-coded', () => {
@@ -683,13 +683,13 @@ test('Resumen deadline is derived from DEADLINE_ISO, not hard-coded', () => {
   const env = makeEnv({ source: src });
   assert.equal(env.ctx.deadlineFormula_(), 'DATE(2028,1,5)');
   env.ctx.setup();
-  assert.equal(resumenCell(env.ss.getSheetByName('Resumen'), 'B12'), '=MAX(0,DATE(2028,1,5)-TODAY())');
+  assert.equal(summaryCell(env.ss.getSheetByName('Resumen'), 'B12'), '=MAX(0,DATE(2028,1,5)-TODAY())');
   assert.equal(get(env, 'TEST01').deadline, '2028-01-05T23:59:00+01:00');
 });
 
 test('server: internal exceptions return error "server" (never "invalid")', () => {
   const env = makeEnv();
-  env.ss.sheets.delete('Invitaciones'); // table_ throws "Falta la pestaña"
+  env.ss.sheets.delete('Invitaciones'); // table_ throws "Missing tab"
   assert.deepEqual(get(env, 'TEST01'), { ok: false, error: 'server' });
   assert.deepEqual(post(env, yes2()), { ok: false, error: 'server' });
   assert.ok(env.state.errors.some((e) => e.startsWith('doGet')));
@@ -720,21 +720,21 @@ test('lookup rate limit fails open when the cache is unavailable', () => {
   assert.equal(get(env, 'TEST01').ok, true);
 });
 
-test('rellenarEnlaces writes the link formula for each code', () => {
+test('fillLinks writes the link formula for each code', () => {
   const env = makeEnv();
-  env.ctx.rellenarEnlaces();
+  env.ctx.fillLinks();
   assert.equal(
     env.ss.getSheetByName('Invitaciones').grid[1][7],
     '="https://boda.irlanda.tomasmadariaga.com/rsvp?c="&A2',
   );
 });
 
-test('generarCodigos fills only named rows without code, unique, from the safe alphabet', () => {
+test('generateCodes fills only named rows without code, unique, from the safe alphabet', () => {
   const env = makeEnv();
   const inv = env.ss.getSheetByName('Invitaciones');
   for (let i = 0; i < 40; i++) inv.grid.push(['', `Familia ${i}`, '', 2, 'no', '', '', '', '']);
   inv.grid.push(['', '', 'sin nombre', 0, 'no', '', '', '', '']);
-  env.ctx.generarCodigos();
+  env.ctx.generateCodes();
   const all = inv.grid
     .slice(1)
     .map((r) => r[0])

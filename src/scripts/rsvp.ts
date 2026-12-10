@@ -1,8 +1,9 @@
-// Controlador del flujo RSVP (/rsvp?c=CODIGO). Vanilla TS.
-// Se monta en astro:page-load y lee location.search dentro de init (tech-notes §4).
+// Controller for the RSVP flow (/rsvp?c=CODE). Vanilla TS.
+// Mounted with onPage (scripts/page.ts) and reads location.search inside init.
 import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
 import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
 import { withBase } from '../lib/url';
+import { onPage } from './page';
 
 interface PersonDraft {
   fullName: string;
@@ -23,7 +24,7 @@ interface Draft {
 const STEPS = ['Asistencia', 'Personas', 'Logística', 'Resumen'];
 const MENU: Record<string, string> = { adulto: 'Adulto', infantil: 'Infantil', vegetariano: 'Vegetariano' };
 const TRANSPORT: Record<string, string> = { ida: 'Ida', vuelta: 'Vuelta', ambos: 'Ambos', no: 'No' };
-/** Página privada del fin de semana. Solo se enlaza tras un envío con weekend:true (ver send). */
+/** Private weekend page. Only linked after a submission with weekend:true (see send). */
 const WEEKEND_HREF = withBase('fds-jmv3bkvv/');
 const ERR_COPY: Record<string, string> = {
   not_found: 'No encontramos su invitación. Revisen el enlace que les enviamos.',
@@ -35,17 +36,10 @@ const ERR_COPY: Record<string, string> = {
   timeout: 'No hemos podido enviarlo. Sus respuestas siguen guardadas: inténtenlo de nuevo.',
 };
 
-let teardown: (() => void) | null = null;
-
-document.addEventListener('astro:page-load', () => {
+onPage(() => {
   const root = document.querySelector<HTMLElement>('[data-rsvp]');
   if (!root) return;
-  teardown?.();
-  teardown = mount(root);
-});
-document.addEventListener('astro:before-swap', () => {
-  teardown?.();
-  teardown = null;
+  return mount(root);
 });
 
 const emptyDraft = (primary: string): Draft => ({
@@ -103,7 +97,7 @@ function mount(root: HTMLElement): () => void {
   const steps = $$('[data-step]', form);
   const code = (new URLSearchParams(location.search).get('c') ?? '').trim().toUpperCase();
   const draftKey = `rsvp-draft-${code}`;
-  // Fecha límite de site.md, pasada por rsvp.astro como data-deadline.
+  // Deadline from site.md, passed by rsvp.astro as data-deadline.
   const ctx: ApiContext = { deadline: root.dataset.deadline ?? '' };
 
   let alive = true;
@@ -131,10 +125,10 @@ function mount(root: HTMLElement): () => void {
     if (focus) $('[data-focus-title]', target).focus();
   }
 
-  // ----- Personas -----
+  // ----- People -----
   const cards = () => $$('[data-person]', personsEl);
   const attending = () => form.querySelector<HTMLInputElement>('input[name="attending"]:checked')?.value ?? '';
-  // Con "No" no hay pasos de personas ni logística: solo asistencia y resumen.
+  // With "No" there are no people or logistics steps: only attendance and summary.
   const skipping = () => attending() === 'no';
 
   function addCard(p: PersonDraft) {
@@ -185,7 +179,7 @@ function mount(root: HTMLElement): () => void {
     updatePersons();
   }
 
-  // ----- Lectura y escritura del formulario -----
+  // ----- Reading and writing the form -----
   function read(): Draft {
     const checked = (name: string) =>
       form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
@@ -219,7 +213,7 @@ function mount(root: HTMLElement): () => void {
     $<HTMLTextAreaElement>('#msg-no').value = d.messageNo;
   }
 
-  // ----- Validación -----
+  // ----- Validation -----
   function msgFor(f: HTMLElement): string | null {
     const kind = f.dataset.field;
     if (kind === 'attending') return attending() ? null : 'Elijan una opción para seguir.';
@@ -238,8 +232,8 @@ function mount(root: HTMLElement): () => void {
   const hasErr = (f: HTMLElement) => !!f.querySelector(':scope > .error:not([hidden])');
 
   /**
-   * Muestra u oculta el error de un campo. Con announce, el mensaje también va a la región
-   * aria-live (blur): así un lector de pantalla lo anuncia sin mover el foco.
+   * Shows or hides a field's error. With announce, the message also goes to the aria-live region
+   * (blur), so a screen reader announces it without moving focus.
    */
   function setErr(f: HTMLElement, msg: string | null, announce = false) {
     const err = f.querySelector<HTMLElement>(':scope > .error')!;
@@ -248,8 +242,8 @@ function mount(root: HTMLElement): () => void {
     err.hidden = !msg;
     if (announce && msg) say(`${contextOf(f)}. ${msg}`);
     f.querySelectorAll<HTMLElement>('input, textarea').forEach((c) => {
-      // La descripción propia del control (p. ej. su hint) se guarda una sola vez;
-      // el id del error se añade detrás y se quita sin tocar lo demás.
+      // The control's own description (e.g. its hint) is stored only once;
+      // the error id is appended after it and removed without touching the rest.
       c.dataset.descBase ??= c.getAttribute('aria-describedby') ?? '';
       const base = c.dataset.descBase;
       if (msg) {
@@ -309,7 +303,7 @@ function mount(root: HTMLElement): () => void {
     if (fields.length) errSummary.focus();
   }
 
-  // ----- Pasos -----
+  // ----- Steps -----
   function renderProgress(n: number) {
     const order = skipping() ? [1, 4] : [1, 2, 3, 4];
     bars.forEach((li, i) => {
@@ -320,7 +314,7 @@ function mount(root: HTMLElement): () => void {
   }
 
   function go(requested: number, opts: { focus?: boolean; back?: boolean } = {}) {
-    // Con "No" los pasos 2 y 3 no existen: cualquier salto a ellos cae en el resumen.
+    // With "No" steps 2 and 3 do not exist: any jump to them lands on the summary.
     const n = skipping() && (requested === 2 || requested === 3) ? 4 : requested;
     step = n;
     steps.forEach((s, i) => (s.hidden = i !== n - 1));
@@ -358,7 +352,7 @@ function mount(root: HTMLElement): () => void {
     backBtn.disabled = busy;
   }
 
-  // ----- Resumen (HTML de plantilla con valores escapados) -----
+  // ----- Summary (template HTML with escaped values) -----
   function renderSummary(box: HTMLElement, d: Draft, editable: boolean) {
     const group = (title: string, n: number, rows: [string, string][], extra = '') => {
       const edit = editable
@@ -391,13 +385,13 @@ function mount(root: HTMLElement): () => void {
       group('Logística', 3, logistics);
   }
 
-  // ----- Borrador -----
+  // ----- Draft -----
   function saveDraft() {
     try {
       localStorage.setItem(draftKey, JSON.stringify({ v: 1, d: read() }));
       draftNote.hidden = false;
     } catch {
-      /* sin almacenamiento: el formulario sigue funcionando */
+      /* no storage: the form keeps working */
     }
   }
 
@@ -419,12 +413,12 @@ function mount(root: HTMLElement): () => void {
     try {
       localStorage.removeItem(draftKey);
     } catch {
-      /* nada que limpiar */
+      /* nothing to clear */
     }
     draftNote.hidden = true;
   }
 
-  // ----- Envío -----
+  // ----- Submission -----
   function payload(): RsvpPayload {
     const d = read();
     const yes = d.attending === 'yes';
@@ -487,7 +481,7 @@ function mount(root: HTMLElement): () => void {
       renderSummary($('[data-success-summary]'), read(), false);
       $('[data-ics]').hidden = !p.attending;
       $('[data-weekend]').hidden = !res.weekend;
-      // El enlace a la página privada solo existe tras un envío con weekend:true.
+      // The link to the private page only exists after a submission with weekend:true.
       if (res.weekend) $<HTMLAnchorElement>('[data-weekend-link]').href = WEEKEND_HREF;
       existing = true;
       lastResponse = {
@@ -513,7 +507,7 @@ function mount(root: HTMLElement): () => void {
     }
   }
 
-  // ----- Carga -----
+  // ----- Loading -----
   function applyInvitation(res: { invitation: Invitation; closed: boolean; response: ResponseBody | null }) {
     inv = res.invitation;
     lastResponse = res.response;
@@ -541,7 +535,7 @@ function mount(root: HTMLElement): () => void {
 
   async function load() {
     const token = ++loadToken;
-    // Producción sin API todavía: no hay nada que consultar, se muestra "Muy pronto" (con o sin código).
+    // Production without an API yet: nothing to look up, "Muy pronto" is shown (with or without a code).
     if (rsvpNotConfigured()) return setView('soon', true);
     if (!code) {
       lookupInput.value = code;
@@ -562,7 +556,7 @@ function mount(root: HTMLElement): () => void {
     setView('error', true);
   }
 
-  // ----- Eventos -----
+  // ----- Events -----
   const blurCheck = (e: FocusEvent) => {
     const f = (e.target as HTMLElement).closest<HTMLElement>('[data-field]');
     if (!f || (e.relatedTarget && f.contains(e.relatedTarget as Node))) return;
@@ -603,7 +597,7 @@ function mount(root: HTMLElement): () => void {
       if (step === 1 && skipping()) return void send(payload());
       return go(step + 1);
     }
-    // Con "No" solo cuenta la asistencia; con "Sí" se revisan los tres pasos anteriores.
+    // With "No" only attendance counts; with "Sí" the three previous steps are checked.
     for (const n of skipping() ? [1] : [1, 2, 3]) {
       const bad = validate(n);
       if (bad.length) {

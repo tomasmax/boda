@@ -3,23 +3,23 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 /*
- * Esquemas de todo el contenido de la web.
- * Los campos con "TODO" son huecos pendientes: el schema acepta texto libre
- * para que la web compile mientras no haya datos definitivos.
- * Los objetos son estrictos: una clave mal escrita falla el build con un mensaje claro
- * en lugar de desaparecer en silencio. El orden de las secciones lo fija src/pages/index.astro.
+ * Schemas for all the site content.
+ * Fields marked "TODO" are pending gaps: the schema accepts free text
+ * so the site still builds until the final data is in.
+ * Objects are strict: a misspelt key fails the build with a clear message
+ * instead of silently disappearing. The order of the sections is set by src/pages/index.astro.
  */
 
 const timelineItem = z
   .object({
-    time: z.string().regex(/^\d{2}:\d{2}$/, 'Usa el formato HH:MM, por ejemplo 17:00'),
-    icon: z.enum(['llegada', 'ceremonia', 'banquete', 'fiesta']),
+    time: z.string().regex(/^\d{2}:\d{2}$/, 'Use HH:MM format, e.g. 17:00'),
+    icon: z.enum(['arrival', 'ceremony', 'banquet', 'party']),
     title: z.string(),
     text: z.string().optional(),
   })
   .strict();
 
-// Enlace con texto visible y URL. Se abre siempre en una pestaña nueva (ver los componentes).
+// Link with visible text and URL. Always opens in a new tab (see the components).
 const link = z
   .object({
     label: z.string(),
@@ -27,7 +27,7 @@ const link = z
   })
   .strict();
 
-// Bloque destacado de alojamiento (el pueblo): texto + enlace. La foto va en el componente.
+// Highlighted accommodation block (the village): text + link. The photo lives in the component.
 const feature = z
   .object({
     title: z.string(),
@@ -36,7 +36,7 @@ const feature = z
   })
   .strict();
 
-// Tarjeta de alojamiento: nombre (en script), texto breve y enlace.
+// Accommodation card: name (in script), short text and link.
 const stay = z
   .object({
     name: z.string(),
@@ -73,7 +73,7 @@ const sections = defineCollection({
       headline: z.string().optional(),
       align: z.enum(['left', 'center', 'right']).default('left'),
 
-      // 01 · Hero y cuenta atrás
+      // 01 · Hero and countdown
       hero: z
         .object({
           statement: z.string(),
@@ -92,17 +92,17 @@ const sections = defineCollection({
         .strict()
         .optional(),
 
-      // 02 · Lugar y fecha
+      // 02 · Venue and date
       placeName: z.string().optional(),
       mapsUrl: z.string().optional(),
       mapsLabel: z.string().optional(),
       parking: z.string().optional(),
 
-      // 03 · La boda
+      // 03 · The wedding
       timeline: z.array(timelineItem).default([]),
       note: z.string().optional(),
 
-      // 04 · Dress code y clima
+      // 04 · Dress code and weather
       weather: z
         .object({
           afternoon: z.string(),
@@ -113,18 +113,20 @@ const sections = defineCollection({
         .optional(),
       footwear: z.string().optional(),
 
-      // 05 · Alojamiento
+      // 05 · Accommodation
       feature: feature.optional(),
       stays: z.array(stay).default([]),
 
-      // 06 · Transporte
+      // 06 · Transport
       routeTitle: z.string().optional(),
-      route: z.array(z.object({ name: z.string(), note: z.string().optional() }).strict()).default([]),
+      route: z
+        .array(z.object({ name: z.string(), note: z.string().optional(), url: z.string().optional() }).strict())
+        .default([]),
 
-      // 08 · Preguntas frecuentes
+      // 08 · FAQ
       faq: z.array(faqItem).default([]),
 
-      // 09 · Regalos
+      // 09 · Gifts
       gift: z
         .object({
           holder: z.string(),

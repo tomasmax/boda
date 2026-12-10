@@ -1,22 +1,22 @@
 ---
 /*
- * Viaje y alojamiento (id="alojamiento"). Lee src/content/sections/05-alojamiento.md.
- * Usa Section: título a la derecha en escritorio, a la izquierda en móvil.
- * Orden: bloque destacado del pueblo (foto de Cardona + texto + enlace), dos tarjetas de alojamiento
- * en dos columnas (en móvil, apiladas) y la nota final. Los enlaces se abren en una pestaña nueva.
+ * Travel and stays (id="alojamiento"). Reads src/content/sections/05-alojamiento.md.
+ * Uses Section: title on the right on desktop, on the left on mobile.
+ * Order: highlighted village block (Cardona photo + text + link), two accommodation cards
+ * in two columns (stacked on mobile) and the closing note. Links open in a new tab.
  */
 import { Picture } from 'astro:assets';
 import { getEntry, render } from 'astro:content';
 import Section from './Section.astro';
-import { Cama } from './icons';
-import castillo from '../assets/castillo-cardona.avif';
+import { Bed } from './icons';
+import castle from '../assets/castle-cardona.avif';
 
 const entry = await getEntry('sections', '05-alojamiento');
-if (!entry) throw new Error('Falta src/content/sections/05-alojamiento.md');
+if (!entry) throw new Error('Missing src/content/sections/05-alojamiento.md');
 const { Content } = await render(entry);
 const { feature, stays } = entry.data;
 
-// Texto oculto para lectores de pantalla: dice a qué se refiere el enlace y que se abre en otra pestaña.
+// Hidden text for screen readers: says what the link refers to and that it opens in a new tab.
 const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
 ---
 
@@ -32,7 +32,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
       <article class="feature">
         <figure class="feature__media">
           <Picture
-            src={castillo}
+            src={castle}
             formats={['avif', 'webp']}
             fallbackFormat="webp"
             widths={[640, 960, 1280, 1920, 2560]}
@@ -60,7 +60,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
     <ul class="stays__grid" role="list">
       {stays.map((s) => (
         <li class="stay">
-          <Cama height={32} strokeWidth={1.25} class="stay__icon" />
+          <Bed height={32} strokeWidth={1.25} class="stay__icon" />
           <h3 class="stay__name">{s.name}</h3>
           <p class="stay__text">{s.text}</p>
           <p class="stay__link">
@@ -80,20 +80,20 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
 </Section>
 
 <style>
-  /* minmax(0, 1fr): la foto a sangre no puede ensanchar la columna del contenedor */
+  /* minmax(0, 1fr): the full-bleed photo cannot widen the container column */
   .stays__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
 
-  /* El recorte de la sección impide que la foto a sangre (100vw incluye la barra de desplazamiento)
-     genere scroll horizontal. */
+  /* The section's clipping stops the full-bleed photo (100vw includes the scrollbar)
+     from causing horizontal scroll. */
   :global(#alojamiento) {
     overflow-x: clip;
   }
 
-  /* Bloque del pueblo: foto a sangre (de borde a borde de la ventana) y, debajo, el texto alineado al contenedor */
+  /* Village block: full-bleed photo (edge to edge of the window) and, below it, the text aligned to the container */
   .feature {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -105,7 +105,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
     width: 100vw;
     overflow: clip;
   }
-  /* Escritorio: 3:1 con tope de 560 px de alto; el recorte centra el castillo */
+  /* Desktop: 3:1 capped at 560 px tall; the crop centres the castle */
   .feature__img {
     display: block;
     inline-size: 100%;
@@ -115,7 +115,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
     object-fit: cover;
     object-position: center 45%;
   }
-  /* Tableta (600–1023 px): 16:10, centrado en el castillo (su centro está al 49 % de la foto) */
+  /* Tablet (600–1023 px): 16:10, centred on the castle (its centre sits at 49 % of the photo) */
   @media (min-width: 600px) and (max-width: 1023.98px) {
     .feature__img {
       aspect-ratio: 16 / 10;
@@ -123,7 +123,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
       object-position: 49% center;
     }
   }
-  /* Móvil (< 600 px): 4:3; la foto se recorta a los lados y el castillo queda en el centro */
+  /* Mobile (< 600 px): 4:3; the photo is cropped at the sides and the castle stays centred */
   @media (max-width: 599.98px) {
     .feature__img {
       aspect-ratio: 4 / 3;
@@ -131,7 +131,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
       object-position: 49% center;
     }
   }
-  /* Movimiento suave: la foto entra escalando de 1,05 a 1. Solo con scroll-driven animations y sin reducir movimiento. */
+  /* Gentle motion: the photo scales in from 1.05 to 1. Only with scroll-driven animations and without reduced motion. */
   @keyframes cardona-settle {
     from {
       transform: scale(1.05);
@@ -166,7 +166,7 @@ const newTab = (what: string) => ` de ${what} (se abre en una pestaña nueva)`;
     }
   }
 
-  /* Tarjeta: misma estructura en las dos; el enlace va siempre abajo, así las alturas casan */
+  /* Card: same structure in both; the link always sits at the bottom so the heights match */
   .stay {
     display: flex;
     flex-direction: column;

@@ -11,7 +11,7 @@
 | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `references/content.md`                     | Textos de referencia, organizados en 11 secciones (es la fuente de verdad para los textos) |
 | `references/web-ui.svg`                     | Diseño de escritorio de 1440×5473 px. Los textos están convertidos a trazados (paths)      |
-| `references/assets/hero-fotomaton.png`      | Tira de fotomatón del hero (1170×1345)                                                     |
+| `src/assets/hero-photobooth.png`            | Tira de fotomatón del hero (1148×1318)                                                     |
 | `references/assets/hero-cinta.png`          | Trozo de cinta adhesiva de papel que va sobre la tira (2172×724, PNG con transparencia)    |
 | `references/assets/lugar-casa-miralles.png` | Foto aérea de Casa Miralles (1280×853)                                                     |
 | `references/assets/_render-completo.png`    | El SVG renderizado a PNG, para comparar visualmente                                        |

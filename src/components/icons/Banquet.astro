@@ -1,12 +1,12 @@
 ---
 /*
- * Banquete: plato con rama de olivo, tenedor y cuchillo (timeline 18:00).
- * Fuente: references/assets/Banquete.svg, optimizado con svgo y guardado en src/assets/icons/banquete.svg (~87 KB).
- * Es demasiado pesado para incrustarlo en el HTML de la página, así que se sirve como archivo y se muestra con <img>.
- * Como es una imagen, no hereda currentColor: sus colores son los del archivo (marfil de la paleta).
- * Decorativo: alt vacío y oculto a lectores de pantalla, salvo que se pase title.
+ * Banquet: plate with an olive branch, fork and knife (timeline 18:00).
+ * Source: references/assets/Banquete.svg, optimized with svgo and saved as src/assets/icons/banquet.svg (~87 KB).
+ * Too heavy to inline into the page HTML, so it is served as a file and shown with <img>.
+ * Being an image, it does not inherit currentColor: its colours come from the file (the palette ivory).
+ * Decorative: empty alt and hidden from assistive tech unless a title is passed.
  */
-import banqueteUrl from '../../assets/icons/banquete.svg?url';
+import banquetUrl from '../../assets/icons/banquet.svg?url';
 
 export interface Props {
   /** Rendered height in CSS px. Default 96. */
@@ -26,10 +26,10 @@ const labelled = typeof title === 'string' && title.length > 0;
 ---
 
 <img
-  src={banqueteUrl}
+  src={banquetUrl}
   width={w}
   height={height}
-  class:list={['icon icon-banquete', className]}
+  class:list={['icon icon-banquet', className]}
   alt={labelled ? title : ''}
   aria-hidden={labelled ? undefined : 'true'}
   loading="lazy"

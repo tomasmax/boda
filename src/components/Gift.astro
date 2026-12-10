@@ -1,26 +1,26 @@
 ---
 /*
- * Regalos (id="regalos"). Lee src/content/sections/09-regalos.md (gift).
- * Título centrado y dos opciones en tarjetas (en escritorio, una al lado de la otra; en móvil, apiladas):
- *   - Cuenta bancaria: titular, IBAN agrupado de 4 en 4 y concepto, con "Copiar IBAN".
- *     Mientras holder o iban sean TODO, muestra "Por confirmar datos" y no ofrece copiar.
- *   - Zelle: el email, con "Copiar" (aria-label "Copiar email de Zelle").
- * Copiar usa el portapapeles y un aviso aria-live; si no hay portapapeles, selecciona el dato (ver el script).
+ * Gifts (id="regalos"). Reads src/content/sections/09-regalos.md (gift).
+ * Centred heading and two options without a card (on desktop, two columns with a vertical rule; on mobile, stacked):
+ *   - Bank account: holder, IBAN grouped in blocks of 4 and concept, with "Copiar IBAN".
+ *     While holder or iban is TODO, it shows "Por confirmar datos" and offers no copy button.
+ *   - Zelle: the email, with "Copiar" (aria-label "Copiar email de Zelle").
+ * Copy uses the clipboard and an aria-live notice; if there is no clipboard, it selects the value (see the script).
  */
 import { getEntry, render } from 'astro:content';
 import Section from './Section.astro';
-import { Regalo } from './icons';
+import { GiftIcon } from './icons';
 
 const entry = await getEntry('sections', '09-regalos');
-if (!entry) throw new Error('Falta src/content/sections/09-regalos.md');
+if (!entry) throw new Error('Missing src/content/sections/09-regalos.md');
 const { Content } = await render(entry);
 
 const isPending = (v?: string) => !v || v.trimStart().startsWith('TODO');
 const gift = entry.data.gift;
 
-// Cuenta bancaria
+// Bank account
 const bankPending = !gift || isPending(gift.iban) || isPending(gift.holder);
-// Agrupa el IBAN de 4 en 4 para leerlo y dictarlo mejor.
+// Groups the IBAN in blocks of 4 so it is easier to read and dictate.
 const compactIban = gift ? gift.iban.replace(/\s+/g, '') : '';
 const groupedIban = compactIban.replace(/(.{4})(?=.)/g, '$1 ');
 const conceptText = !gift || isPending(gift.concept) ? 'Regalo de boda' : gift.concept;
@@ -32,7 +32,7 @@ const zellePending = isPending(zelleEmail);
 
 <Section id="regalos" title={entry.data.title} align="center">
   <div class="gift__body">
-    <Regalo height={64} title="Regalo" strokeWidth={1.25} class="gift__icon" />
+    <GiftIcon height={64} title="Regalo" strokeWidth={1.25} class="gift__icon" />
     <div class="gift__prose">
       <Content />
     </div>
@@ -120,8 +120,8 @@ const zellePending = isPending(zelleEmail);
 </Section>
 
 <script>
-  // Copia un dato (IBAN o email) con la API del portapapeles; si no está disponible, selecciona el texto.
-  // Cada botón lleva sus textos en data-*. onPage: el cableado se repite tras cada navegación (ver scripts/page.ts).
+  // Copies a value (IBAN or email) with the clipboard API; if it is not available, selects the text.
+  // Each button carries its texts in data-*. onPage: the wiring is repeated after each navigation (see scripts/page.ts).
   import { onPage } from '../scripts/page';
 
   onPage(() => {
@@ -155,7 +155,7 @@ const zellePending = isPending(zelleEmail);
           sel?.removeAllRanges();
           sel?.addRange(range);
         } catch {
-          // Sin selección disponible, el aviso de texto basta.
+          // Without a selection available, the text notice is enough.
         }
       };
 
@@ -214,34 +214,23 @@ const zellePending = isPending(zelleEmail);
   .gift__prose :global(p + p) {
     margin-block-start: var(--space-4);
   }
+  /* Two columns without a card: on desktop separated by a vertical rule; on mobile, stacked with a horizontal rule */
   .gift__options {
+    position: relative;
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-6);
     inline-size: 100%;
     max-inline-size: 56rem;
-  }
-  @media (min-width: 48rem) {
-    .gift__options {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: stretch;
-      gap: var(--space-5);
-    }
   }
   .gift__card {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-6);
-    background: var(--c-surface-1);
-    border: var(--rule-w) solid rgb(249 246 238 / 0.2);
-    border-radius: 4px;
-    box-shadow: var(--inset-surface);
     text-align: left;
   }
-  @media (max-width: 47.98rem) {
-    .gift__card {
-      padding: var(--space-5);
-    }
+  .gift__card + .gift__card {
+    padding-block-start: var(--space-6);
+    border-block-start: var(--rule-w) solid var(--c-line);
   }
   .gift__title {
     font-family: var(--font-script);
@@ -249,13 +238,31 @@ const zellePending = isPending(zelleEmail);
     font-size: var(--fs-script);
     line-height: 1.15;
   }
+  /* "Por confirmar datos": small, muted body text, not a heading */
   .gift__pending {
-    margin: auto 0;
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: var(--fs-time);
-    line-height: var(--lh-time);
-    color: var(--c-ink-3);
+    margin: 0;
+    font-size: var(--fs-secondary);
+    line-height: 1.5;
+    color: rgb(249 246 238 / 0.7);
+  }
+  @media (min-width: 48rem) {
+    .gift__options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      column-gap: var(--space-7);
+    }
+    .gift__options::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 50%;
+      inline-size: var(--rule-w);
+      background: var(--c-line);
+    }
+    .gift__card + .gift__card {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
   }
   .gift__fields {
     display: grid;
@@ -278,7 +285,7 @@ const zellePending = isPending(zelleEmail);
     font-variant-numeric: tabular-nums;
     font-size: 18px;
     letter-spacing: 0.04em;
-    /* Los grupos van separados por espacios: el IBAN solo parte entre grupos. */
+    /* Groups are separated by spaces: the IBAN only breaks between groups. */
   }
   @media (min-width: 48rem) {
     .gift__iban {

@@ -1,12 +1,12 @@
-# Despliegue a GitHub Pages (push a main o ejecución manual).
-# Requisito en el repo: Settings → Pages → Source = "GitHub Actions".
+# Deploy to GitHub Pages (push to main or manual run).
+# Repo requirement: Settings → Pages → Source = "GitHub Actions".
 #
-# Variables del repo (Settings → Secrets and variables → Actions → Variables). Todas son opcionales:
-#   PUBLIC_RSVP_API_URL  URL del Apps Script del RSVP. Sin ella, /rsvp muestra "Muy pronto" (y el workflow avisa).
-#                        Es una variable PUBLIC_: se inyecta en el build, así que si la cambias hay que volver a desplegar.
-#   SITE_URL             Vacía: https://www.tomasmadariaga.com
-#   BASE_PATH            Vacía: /boda   (el subdominio final usará SITE_URL=https://boda.irlanda.tomasmadariaga.com y BASE_PATH=/)
-# Un valor vacío cae al valor por defecto de astro.config.mjs (los `||` de ese fichero).
+# Repo variables (Settings → Secrets and variables → Actions → Variables). All are optional:
+#   PUBLIC_RSVP_API_URL  Apps Script URL for the RSVP. Without it, /rsvp shows "Muy pronto" (and the workflow warns).
+#                        It is a PUBLIC_ variable: it is injected at build time, so if you change it you must redeploy.
+#   SITE_URL             Empty: https://boda.irlanda.tomasmadariaga.com
+#   BASE_PATH            Empty: /
+# An empty value falls back to the default in astro.config.mjs (the `||` operators in that file).
 name: Deploy to GitHub Pages
 
 on:
@@ -30,7 +30,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # Sin URL del RSVP la web se publica igual: /rsvp muestra "Muy pronto". Solo avisamos.
+      # Without the RSVP URL the site is still published: /rsvp shows "Muy pronto". We only warn.
       - name: Comprobar la URL del RSVP
         env:
           PUBLIC_RSVP_API_URL: ${{ vars.PUBLIC_RSVP_API_URL }}

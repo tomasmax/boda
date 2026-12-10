@@ -1,16 +1,16 @@
 ---
 # -----------------------------------------------------------------------------
-# Datos generales de la web. Edita solo los valores entre comillas.
-# - Las fechas van en formato AAAA-MM-DD (la del RSVP incluye hora y zona).
-# - Si un dato aún no existe, deja el texto "TODO: ..." para que se vea en el
-#   aviso de desarrollo.
-# - Para cambiar un texto de la web, edita el archivo correspondiente en
-#   src/content/sections/. Este archivo solo tiene datos globales.
+# General site data. Only edit the values between quotes.
+# - Dates use the format YYYY-MM-DD (the RSVP one includes time and time zone).
+# - If a value does not exist yet, leave the text "TODO: ..." so it shows in
+#   the development notice.
+# - To change a text on the site, edit the matching file in
+#   src/content/sections/. This file only holds global data.
 # -----------------------------------------------------------------------------
 coupleNames: "Irlanda & Tomas"
 weddingDate: 2027-06-26
 rsvpDeadline: "2027-04-30T23:59:00+02:00"
-place: "Casa Miralles"
+place: "Casa Miralles, Cataluña"
 region: "Catalunya"
 ---
 

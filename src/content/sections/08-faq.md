@@ -1,11 +1,11 @@
 ---
 # -----------------------------------------------------------------------------
-# 08 · Preguntas frecuentes.
-# Cómo editar:
-# - faq: lista de preguntas. Cada una tiene question y answer. Añade o quita
-#   bloques copiando el formato. El orden de aparición es el del archivo.
-# - Las respuestas pueden ser de varias frases; mantenlas entre comillas.
-# - El texto de abajo (después del segundo ---) no se usa en esta sección.
+# 08 · Frequently asked questions.
+# How to edit:
+# - faq: list of questions. Each one has question and answer. Add or remove
+#   blocks by copying the format. The display order is the order in the file.
+# - Answers may be several sentences; keep them in quotes.
+# - The text below (after the second ---) is not used in this section.
 # -----------------------------------------------------------------------------
 title: "Preguntas frecuentes"
 headline: "FAQs"

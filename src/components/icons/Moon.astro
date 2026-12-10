@@ -1,6 +1,7 @@
 ---
 /*
- * Regalo: gift box with a ribbon and bow. Single-weight outline, no fill.
+ * Moon: crescent moon with two small sparkles, for the "Madrugada" (late night) weather note.
+ * Single-weight outline, no fill. Sparkles reuse the Party 4-point language.
  */
 export interface Props {
   /** Rendered height in CSS px. Default 96. */
@@ -26,7 +27,7 @@ const labelled = typeof title === 'string' && title.length > 0;
   viewBox="0 0 120 120"
   width={w}
   height={height}
-  class:list={['icon icon-regalo', className]}
+  class:list={['icon icon-moon', className]}
   role={labelled ? 'img' : undefined}
   aria-hidden={labelled ? undefined : 'true'}
   focusable="false"
@@ -41,20 +42,9 @@ const labelled = typeof title === 'string' && title.length > 0;
     stroke-width={strokeWidth}
     stroke-linecap="round"
     stroke-linejoin="round"
-    d="M28 56V100H92V56"
+    d="M70 34A34 34 0 1 0 70 94A30 30 0 1 1 70 34Z"
   />
-  <path
-    class="icon-stroke"
-    pathLength="1"
-    fill="none"
-    stroke="currentColor"
-    vector-effect="non-scaling-stroke"
-    stroke-width={strokeWidth}
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    d="M20 44H100V56H20Z"
-  />
-  <g class="ribbon">
+  <g class="stars">
     <path
       class="icon-stroke"
       pathLength="1"
@@ -64,7 +54,7 @@ const labelled = typeof title === 'string' && title.length > 0;
       stroke-width={strokeWidth}
       stroke-linecap="round"
       stroke-linejoin="round"
-      d="M56 44V100"
+      d="M92 34Q92 44 102 44Q92 44 92 54Q92 44 82 44Q92 44 92 34Z"
     />
     <path
       class="icon-stroke"
@@ -75,31 +65,7 @@ const labelled = typeof title === 'string' && title.length > 0;
       stroke-width={strokeWidth}
       stroke-linecap="round"
       stroke-linejoin="round"
-      d="M64 44V100"
-    />
-  </g>
-  <g class="bow">
-    <path
-      class="icon-stroke"
-      pathLength="1"
-      fill="none"
-      stroke="currentColor"
-      vector-effect="non-scaling-stroke"
-      stroke-width={strokeWidth}
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      d="M60 44C52 32 40 26 36 32C32 38 44 42 60 44Z"
-    />
-    <path
-      class="icon-stroke"
-      pathLength="1"
-      fill="none"
-      stroke="currentColor"
-      vector-effect="non-scaling-stroke"
-      stroke-width={strokeWidth}
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      d="M60 44C68 32 80 26 84 32C88 38 76 42 60 44Z"
+      d="M103 68Q103 74 109 74Q103 74 103 80Q103 74 97 74Q103 74 103 68Z"
     />
   </g>
 </svg>

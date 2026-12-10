@@ -1,4 +1,4 @@
-/* Reset moderno y estilos base. Los valores vienen de tokens.css. */
+/* Modern reset and base styles. The values come from tokens.css. */
 
 *,
 *::before,
@@ -11,7 +11,7 @@
   text-size-adjust: 100%;
 }
 
-/* Desplazamiento suave solo si el usuario no pide menos movimiento */
+/* Smooth scrolling only if the user does not ask for less motion */
 @media (prefers-reduced-motion: no-preference) {
   :where(html) {
     scroll-behavior: smooth;
@@ -57,7 +57,7 @@
   text-decoration-thickness: 2px;
 }
 
-/* Base de la página */
+/* Page base */
 html {
   background: var(--c-canvas);
 }
@@ -70,16 +70,16 @@ body {
   font-size: var(--fs-body);
   font-weight: 400;
   line-height: var(--lh-body);
-  /* Si la fuente aún no ha cargado, el fallback se escala a la métrica de la fuente real. */
+  /* If the font has not loaded yet, the fallback is scaled to the real font's metrics. */
   font-size-adjust: from-font;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-wrap: break-word;
-  /* Crea un contexto de apilamiento propio para que el grano quede detrás del contenido */
+  /* Creates its own stacking context so the grain sits behind the content */
   isolation: isolate;
 }
 
-/* Grano de papel: una sola capa fija, estática, al 3,5 % de opacidad, sin eventos de puntero */
+/* Paper grain: a single fixed, static layer at 3.5 % opacity, no pointer events */
 body::before {
   content: '';
   position: fixed;
@@ -90,7 +90,7 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Tipografía: titulares equilibrados, párrafos sin huérfanas */
+/* Typography: balanced headings, paragraphs without orphans */
 :where(h1, h2, h3, h4, h5, h6) {
   text-wrap: balance;
 }
@@ -100,24 +100,24 @@ body::before {
   max-inline-size: var(--measure);
 }
 
-/* Selección: marfil con texto burdeos */
+/* Selection: ivory with burgundy text */
 ::selection {
   background: var(--c-ink);
   color: var(--c-canvas);
 }
 
-/* Foco visible: anillo marfil de 2 px con 3 px de separación */
+/* Visible focus: 2 px ivory ring with a 3 px gap */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--c-ink);
   outline-offset: 3px;
 }
 
-/* Las anclas no quedan tapadas por la navegación fija */
+/* Anchors are not hidden behind the sticky navigation */
 :where([id]) {
   scroll-margin-top: 5rem;
 }
 
-/* Enlace de salto: solo aparece con el foco */
+/* Skip link: only appears on focus */
 .skip-link {
   position: absolute;
   inset-block-start: var(--space-2);
@@ -134,7 +134,7 @@ body::before {
   transform: none;
 }
 
-/* Oculto a la vista pero accesible a lectores de pantalla */
+/* Hidden visually but accessible to screen readers */
 .visually-hidden {
   position: absolute !important;
   width: 1px;

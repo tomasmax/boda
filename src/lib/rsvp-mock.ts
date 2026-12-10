@@ -1,14 +1,14 @@
-// Mock del API de RSVP (contrato en docs/rsvp-api.md). Solo se carga en `astro dev` sin
-// PUBLIC_RSVP_API_URL, o con PUBLIC_RSVP_MOCK=1 (ver rsvp-api.ts). Las respuestas se guardan en localStorage.
-// Sigue las mismas reglas de validación que el backend y aplica el plazo de site.md (ctx.deadline).
+// Mock of the RSVP API (contract in docs/rsvp-api.md). Only loaded in `astro dev` without
+// PUBLIC_RSVP_API_URL, or with PUBLIC_RSVP_MOCK=1 (see rsvp-api.ts). Responses are stored in localStorage.
+// Follows the same validation rules as the backend and applies the deadline from site.md (ctx.deadline).
 import type { ApiContext, ApiResponse, Invitation, Menu, ResponseBody, RsvpPayload, Transport } from './rsvp-api';
 
 const STORAGE_KEY = 'rsvp-mock-responses';
-/** Latencia simulada: solo en desarrollo. Un build de prueba con PUBLIC_RSVP_MOCK=1 responde al instante. */
+/** Simulated latency: development only. A test build with PUBLIC_RSVP_MOCK=1 responds instantly. */
 const LATENCY_MS = import.meta.env.DEV ? 600 : 0;
 
 type MockInvitation = Omit<Invitation, 'code'> & {
-  /** Código de prueba cerrado aunque el plazo siga abierto (para probar la vista "plazo terminado"). */
+  /** Test code that is closed even while the deadline is open (to exercise the "closed" view). */
   forceClosed: boolean;
 };
 
@@ -36,7 +36,7 @@ function writeStore(store: Stored): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
   } catch {
-    /* almacenamiento no disponible: el mock sigue funcionando en memoria de la pestaña */
+    /* storage unavailable: the mock keeps working, it just does not persist the response */
   }
 }
 
@@ -47,7 +47,7 @@ const findInvitation = (code: string): MockInvitation | undefined =>
 
 const isClosed = (inv: MockInvitation, ctx: ApiContext) => inv.forceClosed || Date.now() > Date.parse(ctx.deadline);
 
-/** Cuerpo de la respuesta, sin `code`: solo los campos del contrato. */
+/** Response body, without `code`: only the contract fields. */
 function toBody(p: RsvpPayload): ResponseBody {
   const body: ResponseBody = { attending: p.attending, people: p.attending ? p.people : [] };
   if (p.attending) body.transport = p.transport;
@@ -57,7 +57,7 @@ function toBody(p: RsvpPayload): ResponseBody {
   return body;
 }
 
-/** Igual que el backend: devuelve la ruta del campo que falla (p. ej. "people[1].fullName") o null. */
+/** Same as the backend: returns the path of the failing field (e.g. "people[1].fullName") or null. */
 function validate(p: RsvpPayload, inv: MockInvitation): string | null {
   if (p.attending) {
     const people = Array.isArray(p.people) ? p.people : [];
@@ -85,7 +85,7 @@ export async function mockGet(rawCode: string, ctx: ApiContext): Promise<ApiResp
   const stored = readStore()[code];
   return {
     ok: true,
-    // Solo los campos del contrato: forceClosed es interno del mock.
+    // Only the contract fields: forceClosed is internal to the mock.
     invitation: {
       code,
       name: inv.name,

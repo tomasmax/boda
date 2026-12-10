@@ -1,15 +1,15 @@
-# Salidas y dependencias
+# Build output and dependencies
 dist
 .astro
 node_modules
 
-# Material de referencia y documentación de trabajo (no se publica)
+# Reference material and working docs (not published)
 references
 docs
 
-# Generados o que no conviene reescribir
+# Generated files, or files not worth reformatting
 package-lock.json
 apps-script/*.gs
 
-# Textos de la pareja y YAML con comentarios: se editan tal cual
+# Couple's copy and YAML with comments: edited as-is
 src/content/**/*.md

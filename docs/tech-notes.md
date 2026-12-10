@@ -22,7 +22,7 @@ import { z } from 'astro/zod';
 
 const timelineItem = z.object({
   time: z.string(),
-  icon: z.enum(['llegada', 'ceremonia', 'banquete', 'fiesta']),
+  icon: z.enum(['arrival', 'ceremony', 'banquet', 'party']),
   title: z.string(),
   text: z.string().optional(),
 });
@@ -77,7 +77,7 @@ const { Content } = await render(await getEntry('sections', '01-hero'));
 - Preload only the hero script font. **VERIFY** that the script font has á é í ó ú ñ ¿ ¡.
 
 ## 4. View Transitions
-- `import { ClientRouter } from 'astro:transitions'` → `<ClientRouter />` in the head. Shared element: `transition:name="couple-names"`, unique on each page. [S10]
+- No ClientRouter: it broke the back button (URL changed, page did not). We use native cross-document view transitions instead: `@view-transition { navigation: auto; }` in Base.astro and `view-transition-name: couple-names` on the names.
 - ClientRouter skips transition animations when reduced motion is on. Our own CSS animations still need `@media (prefers-reduced-motion: no-preference)`.
 - Module scripts run once. Initialize in `astro:page-load` and clean up in `astro:before-swap`. Read `location.search` **inside** init.
 

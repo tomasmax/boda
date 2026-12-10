@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiContext, Person, RsvpPayload } from '../src/lib/rsvp-api';
 
-// Validación del mock frente al contrato de docs/rsvp-api.md (sección POST).
-// localStorage se sustituye por un Map: el mock solo lo usa para guardar respuestas.
+// Mock validation against the contract in docs/rsvp-api.md (POST section).
+// localStorage is replaced by a Map: the mock only uses it to store responses.
 const OPEN: ApiContext = { deadline: '2027-04-30T23:59:00+02:00' };
 const PAST: ApiContext = { deadline: '2020-01-01T00:00:00+01:00' };
 
@@ -31,7 +31,7 @@ let mockGet: typeof import('../src/lib/rsvp-mock').mockGet;
 let mockPost: typeof import('../src/lib/rsvp-mock').mockPost;
 
 beforeAll(async () => {
-  // Sin latencia simulada (solo se aplica con import.meta.env.DEV).
+  // No simulated latency (it only applies with import.meta.env.DEV).
   vi.stubEnv('DEV', false);
   vi.resetModules();
   ({ mockGet, mockPost } = await import('../src/lib/rsvp-mock'));
@@ -69,13 +69,13 @@ describe('rsvp-mock POST validation (docs/rsvp-api.md)', () => {
   });
 
   it('rejects too many companions (1 + maxCompanions people at most)', async () => {
-    // TEST01 no tiene acompañantes: dos personas es demasiado.
+    // TEST01 has no companions: two people is too many.
     const res = await mockPost(yes('TEST01', [principal(), companion()]), OPEN);
     expect(res).toEqual({ ok: false, error: 'invalid', details: 'people' });
   });
 
   it('allows exactly 1 + maxCompanions people', async () => {
-    // TEST03 admite 3 acompañantes: cuatro personas en total.
+    // TEST03 allows 3 companions: four people in total.
     const people = [principal(), companion('Ana Pérez'), companion('Luis Ruiz'), companion('Eva Ruiz')];
     expect(await mockPost(yes('TEST03', people), OPEN)).toMatchObject({ ok: true });
     const tooMany = [...people, companion('Marta Ruiz')];

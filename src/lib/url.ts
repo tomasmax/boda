@@ -1,11 +1,11 @@
 /*
- * Rutas internas que respetan la base del sitio (astro.config.mjs: BASE_PATH).
- * Con base "/boda" → withBase('rsvp/') devuelve "/boda/rsvp/"; con base "/" devuelve "/rsvp/".
- * Usa esto en lugar de escribir "/" a mano: una ruta absoluta sin base rompe el sitio en GitHub Pages.
- * Las anclas (#seccion) no pasan por aquí: son relativas al documento actual.
+ * Internal paths that respect the site base (astro.config.mjs: BASE_PATH).
+ * With base "/boda", withBase('rsvp/') returns "/boda/rsvp/"; with base "/" it returns "/rsvp/".
+ * Use this instead of writing "/" by hand: an absolute path without the base breaks the site on GitHub Pages.
+ * Hash anchors (#section) do not go through here: they are relative to the current document.
  */
 
-/** Une la base del sitio con una ruta interna, tenga o no barras en los extremos. */
+/** Joins the site base with an internal path, whether or not either side has slashes at the ends. */
 export function withBase(path: string, base: string = import.meta.env.BASE_URL): string {
   const trimmed = base.replace(/^\/+|\/+$/g, '');
   const prefix = trimmed ? `/${trimmed}/` : '/';
