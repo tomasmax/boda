@@ -24,36 +24,36 @@ const { statement, dateDisplay, region } = hero.data.hero;
 const deadline = site.data.rsvpDeadline.toISOString();
 
 /*
- * The four photobooth frames inside the image (1148 × 1318 px), in reveal order.
+ * The four photobooth frames inside the image (1118 × 1295 px), in reveal order.
  * Each polygon is in image pixels; here it is converted to percentages so it scales with the image.
- * Order: top row (left, right), then bottom row. Update these if the strip image changes.
+ * Order: top row (left, right), then bottom row. Update these if the strip image changes (tools/photobooth-strip.py prints them).
  */
-const IMG_W = 1148;
-const IMG_H = 1318;
+const IMG_W = 1118;
+const IMG_H = 1295;
 const photoCells: Array<Array<[number, number]>> = [
   [
-    [80, 22],
-    [582, 41],
-    [558, 648],
-    [56, 632],
+    [77, 21],
+    [559, 40],
+    [537, 627],
+    [55, 612],
   ],
   [
-    [595, 25],
-    [1083, 11],
-    [1107, 628],
-    [609, 642],
+    [587, 23],
+    [1055, 10],
+    [1079, 607],
+    [601, 620],
   ],
   [
-    [53, 639],
-    [568, 658],
-    [563, 1296],
-    [12, 1275],
+    [50, 638],
+    [545, 657],
+    [541, 1274],
+    [10, 1254],
   ],
   [
-    [609, 648],
-    [1111, 634],
-    [1136, 1292],
-    [624, 1306],
+    [601, 647],
+    [1083, 634],
+    [1108, 1271],
+    [616, 1285],
   ],
 ];
 const polygon = (pts: Array<[number, number]>) =>
@@ -84,7 +84,7 @@ const cells = photoCells.map(polygon);
           <Picture
             src={photobooth}
             formats={['avif', 'webp']}
-            widths={[480, 840, 1148]}
+            widths={[480, 840, 1118]}
             sizes="(min-width: 768px) 416px, 80vw"
             fallbackFormat="webp"
             alt="Tira de cabina de fotos en blanco y negro: Irlanda y Tomas riendo, abrazados y besándose."
