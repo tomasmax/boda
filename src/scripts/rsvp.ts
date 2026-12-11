@@ -235,8 +235,10 @@ function mount(root: HTMLElement): () => void {
     $<HTMLTextAreaElement>('#msg-yes').value = d.messageYes;
     $<HTMLTextAreaElement>('#msg-no').value = d.messageNo;
     $<HTMLInputElement>('#email').value = d.email ?? '';
-    // The optional extras stay collapsed unless they already hold something.
-    $<HTMLDetailsElement>('[data-more]').open = !!(d.lodging || d.song || d.messageYes);
+    // The optional extras stay collapsed unless they already hold something or the bus is taken
+    // (where they stay decides the stops).
+    const takesBus = busFrom(d.transport).bus === 'si';
+    $<HTMLDetailsElement>('[data-more]').open = !!(d.lodging || d.song || d.messageYes || takesBus);
   }
 
   // ----- Validation -----

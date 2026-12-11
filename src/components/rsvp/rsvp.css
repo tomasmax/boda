@@ -797,15 +797,26 @@ fieldset.field[data-trip] {
 }
 
 .more__summary {
-  display: inline-flex;
+  /* Looks like a secondary button: full-width row, text left, chevron right */
+  display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-block-size: var(--size-touch);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  line-height: 1.4;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-w) solid var(--c-line-strong);
+  border-radius: 2px;
   cursor: pointer;
+  transition: background-color var(--motion-150) var(--ease-out);
+}
+
+.more__summary:hover {
+  background: var(--c-surface-1);
+}
+
+.more__text {
+  display: grid;
+  gap: 2px;
 }
 
 .more__summary:focus-visible {
@@ -814,7 +825,7 @@ fieldset.field[data-trip] {
 }
 
 .more[open] .more__summary {
-  margin-block-end: var(--space-2);
+  margin-block-end: var(--space-4);
 }
 
 .more__body {
@@ -844,13 +855,67 @@ fieldset.field[data-trip] {
 
 /* What is inside "¿Algo más?", so it is not skipped */
 .more__what {
-  font-weight: 400;
+  font-size: var(--fs-secondary);
+  line-height: 1.4;
   color: var(--c-ink-2);
 }
 
-/* Only the title is underlined (the description and "(opcional)" stay plain) */
 .more__title {
-  text-decoration: underline;
-  text-decoration-color: var(--c-line-strong);
-  text-underline-offset: 4px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Disclosure: our own chevron instead of the browser marker; it points down when closed, up when open */
+.more__summary {
+  list-style: none;
+}
+
+.more__summary::-webkit-details-marker {
+  display: none;
+}
+
+.more__chevron {
+  flex: none;
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+  transition: transform var(--motion-200) var(--ease-out);
+}
+
+.more[open] > .more__summary .more__chevron {
+  flex: none;
+  transform: translateY(0.1em) rotate(-135deg);
+}
+
+/* Smooth open/close where ::details-content and interpolate-size are supported; elsewhere it just toggles */
+@supports (interpolate-size: allow-keywords) {
+  .more {
+    interpolate-size: allow-keywords;
+  }
+
+  .more::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size var(--motion-200) var(--ease-out),
+      opacity var(--motion-200) var(--ease-out),
+      content-visibility var(--motion-200) allow-discrete;
+  }
+
+  .more[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more__chevron,
+  .more__summary,
+  .more::details-content {
+    transition: none;
+  }
 }
