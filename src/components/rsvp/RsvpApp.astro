@@ -339,41 +339,61 @@ const staysHref = withBase('#alojamiento');
           <p class="error" hidden></p>
         </div>
 
-        <fieldset class="field field--choices" data-field="menu">
-          <legend>
-            Menú{' '}
-            <span class="req" aria-hidden="true">
-              *
-            </span>
-          </legend>
+        <!-- Companions only (hidden for the main guest): "No viene" collapses the menu and allergies -->
+        <fieldset class="field field--choices" data-field="coming" data-coming-field>
+          <legend>¿Viene?</legend>
           <div class="chips">
             <label class="chip">
-              <input type="radio" value="adulto" checked />
+              <input type="radio" value="si" checked />
               <span class="chip__box" aria-hidden="true"></span>
-              <span>Adulto</span>
+              <span>Viene</span>
             </label>
             <label class="chip">
-              <input type="radio" value="infantil" />
+              <input type="radio" value="no" />
               <span class="chip__box" aria-hidden="true"></span>
-              <span>Infantil</span>
-            </label>
-            <label class="chip">
-              <input type="radio" value="vegetariano" />
-              <span class="chip__box" aria-hidden="true"></span>
-              <span>Vegetariano</span>
+              <span>No viene</span>
             </label>
           </div>
           <p class="error" hidden></p>
         </fieldset>
 
-        <div class="field">
-          <label data-label-allergies>
-            Alergias o intolerancias <span class="opt">(opcional)</span>
-          </label>
-          <input type="text" maxlength="300" autocomplete="off" data-allergies />
-          <p class="hint" data-allergies-hint>
-            Ej.: frutos secos, gluten. Déjenlo vacío si no hay ninguna.
-          </p>
+        <div class="person__details" data-person-details>
+          <fieldset class="field field--choices" data-field="menu">
+            <legend>
+              Menú{' '}
+              <span class="req" aria-hidden="true">
+                *
+              </span>
+            </legend>
+            <div class="chips">
+              <label class="chip">
+                <input type="radio" value="adulto" checked />
+                <span class="chip__box" aria-hidden="true"></span>
+                <span>Adulto</span>
+              </label>
+              <label class="chip">
+                <input type="radio" value="infantil" />
+                <span class="chip__box" aria-hidden="true"></span>
+                <span>Infantil</span>
+              </label>
+              <label class="chip">
+                <input type="radio" value="vegetariano" />
+                <span class="chip__box" aria-hidden="true"></span>
+                <span>Vegetariano</span>
+              </label>
+            </div>
+            <p class="error" hidden></p>
+          </fieldset>
+
+          <div class="field">
+            <label data-label-allergies>
+              Alergias o intolerancias <span class="opt">(opcional)</span>
+            </label>
+            <input type="text" maxlength="300" autocomplete="off" data-allergies />
+            <p class="hint" data-allergies-hint>
+              Ej.: frutos secos, gluten. Déjenlo vacío si no hay ninguna.
+            </p>
+          </div>
         </div>
 
         <div class="person__foot">

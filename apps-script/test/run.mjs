@@ -48,6 +48,14 @@ class Range {
     if (this.sh.failAppend) throw new Error('append failed'); // test hook
     return this._write(a);
   }
+  clearContent() {
+    for (let i = 0; i < this.nr; i++)
+      for (let j = 0; j < this.nc; j++) {
+        const row = this.sh.grid[this.r + i - 1];
+        if (row && this.c + j - 1 < row.length) row[this.c + j - 1] = '';
+      }
+    return this;
+  }
   setFormula(f) {
     return this._write([[f]]);
   }
@@ -172,12 +180,35 @@ function makeDate(state) {
   };
 }
 
+// Splits one CSV line; double-quoted fields may contain commas ("Luis Prueba, Marta Prueba").
+function splitCsv(line) {
+  const out = [];
+  let cur = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') {
+      out.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
 function parseCsv(file) {
   return fs
     .readFileSync(path.join(TEMPLATE, file), 'utf8')
     .trim()
     .split('\n')
-    .map((line) => line.split(',').map((v) => (/^\d+$/.test(v) ? Number(v) : v)));
+    .map((line) => splitCsv(line).map((v) => (/^\d+$/.test(v) ? Number(v) : v)));
 }
 
 function makeEnv(opts = {}) {
@@ -193,6 +224,7 @@ function makeEnv(opts = {}) {
     alerts: [],
     errors: [],
     cache: new Map(),
+    menu: [], // [label, function] pairs added through the Boda menu
     ...opts,
   };
   const ss = new Spreadsheet();
@@ -202,6 +234,12 @@ function makeEnv(opts = {}) {
     // Sheet created before the email column existed: drop that column from every row.
     const g = ss.getSheetByName('Respuestas').grid;
     const idx = g[0].indexOf('email');
+    g.forEach((r) => r.splice(idx, 1));
+  }
+  if (opts.noCompanionsColumn) {
+    // Sheet created before named companions existed: drop the acompanantes column from Invitaciones.
+    const g = ss.getSheetByName('Invitaciones').grid;
+    const idx = g[0].indexOf('acompanantes');
     g.forEach((r) => r.splice(idx, 1));
   }
   if (opts.reverseHeaders) {
@@ -224,7 +262,8 @@ function makeEnv(opts = {}) {
     },
   };
   const uiChain = {
-    addItem() {
+    addItem(label, fn) {
+      state.menu.push([label, fn]);
       return uiChain;
     },
     addToUi() {},
@@ -340,6 +379,7 @@ test('GET found: invitation shape, closed=false, response=null', () => {
     code: 'TEST01',
     name: 'Familia de prueba 0',
     primaryGuest: 'Juan García',
+    companions: [],
     maxCompanions: 0,
     weekend: false,
   });
@@ -628,8 +668,8 @@ test('header-driven lookup survives reordered columns', () => {
 // Exact Resumen formulas for the default headers. cell(row, col) is 1-based.
 const SUMMARY_DEFAULT = {
   B2: '=COUNTA(Invitaciones!$A$2:$A$2000)',
-  B3: '=COUNTIF(Invitaciones!$I$2:$I$2000,"respondida")',
-  B4: '=COUNTIF(Invitaciones!$I$2:$I$2000,"pendiente")',
+  B3: '=COUNTIF(Invitaciones!$J$2:$J$2000,"respondida")',
+  B4: '=COUNTIF(Invitaciones!$J$2:$J$2000,"pendiente")',
   B5: '=COUNTIFS(Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
   B6: '=COUNTIFS(Respuestas!$H$2:$H$2000,"adulto",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
   B7: '=COUNTIFS(Respuestas!$H$2:$H$2000,"infantil",Respuestas!$E$2:$E$2000,"sí",Respuestas!$O$2:$O$2000,"sí")',
@@ -640,7 +680,7 @@ const SUMMARY_DEFAULT = {
   B12: '=MAX(0,DATE(2027,4,30)-TODAY())',
   D2: '=IFERROR(FILTER(Respuestas!$F$2:$F$2000&": "&Respuestas!$I$2:$I$2000,Respuestas!$I$2:$I$2000<>"",Respuestas!$O$2:$O$2000="sí"),"—")',
   E2: '=IFERROR(UNIQUE(FILTER(Respuestas!$L$2:$L$2000,Respuestas!$L$2:$L$2000<>"",Respuestas!$O$2:$O$2000="sí")),"—")',
-  F2: '=IFERROR(FILTER(Invitaciones!$A$2:$A$2000&" · "&Invitaciones!$B$2:$B$2000,Invitaciones!$I$2:$I$2000="pendiente"),"—")',
+  F2: '=IFERROR(FILTER(Invitaciones!$A$2:$A$2000&" · "&Invitaciones!$B$2:$B$2000,Invitaciones!$J$2:$J$2000="pendiente"),"—")',
 };
 const summaryCell = (sum, ref) => {
   const m = /^([A-Z])(\d+)$/.exec(ref);
@@ -651,7 +691,7 @@ test('setup(): tabs, estado formula, exact Resumen formulas, validation', () => 
   const env = makeEnv();
   env.ctx.setup();
   assert.equal(
-    env.ss.getSheetByName('Invitaciones').grid[1][8],
+    env.ss.getSheetByName('Invitaciones').grid[1][9],
     '=IF(A2="","",IF(COUNTIFS(Respuestas!$B$2:$B$2000,A2,Respuestas!$O$2:$O$2000,"sí")>0,"respondida","pendiente"))',
   );
   const sum = env.ss.getSheetByName('Resumen');
@@ -668,7 +708,7 @@ test('setup(): Resumen letters follow header positions when columns are reversed
   env.ctx.setup();
   const sum = env.ss.getSheetByName('Resumen');
   // Respuestas (15 cols reversed): nombre_completo=J, alergias=G, cancion=D, asiste=K, vigente=A.
-  // Invitaciones (9 cols reversed): codigo=I, nombre_invitacion=H, estado=A.
+  // Invitaciones (10 cols reversed): codigo=J, nombre_invitacion=I, estado=A.
   assert.equal(
     summaryCell(sum, 'D2'),
     '=IFERROR(FILTER(Respuestas!$J$2:$J$2000&": "&Respuestas!$G$2:$G$2000,Respuestas!$G$2:$G$2000<>"",Respuestas!$A$2:$A$2000="sí"),"—")',
@@ -679,7 +719,7 @@ test('setup(): Resumen letters follow header positions when columns are reversed
   );
   assert.equal(
     summaryCell(sum, 'F2'),
-    '=IFERROR(FILTER(Invitaciones!$I$2:$I$2000&" · "&Invitaciones!$H$2:$H$2000,Invitaciones!$A$2:$A$2000="pendiente"),"—")',
+    '=IFERROR(FILTER(Invitaciones!$J$2:$J$2000&" · "&Invitaciones!$I$2:$I$2000,Invitaciones!$A$2:$A$2000="pendiente"),"—")',
   );
   assert.equal(summaryCell(sum, 'B5'), '=COUNTIFS(Respuestas!$K$2:$K$2000,"sí",Respuestas!$A$2:$A$2000,"sí")');
 });
@@ -734,7 +774,7 @@ test('fillLinks writes the link formula for each code', () => {
   const env = makeEnv();
   env.ctx.fillLinks();
   assert.equal(
-    env.ss.getSheetByName('Invitaciones').grid[1][7],
+    env.ss.getSheetByName('Invitaciones').grid[1][8], // enlace is column I
     '="https://boda.irlanda.tomasmadariaga.com/rsvp?c="&A2',
   );
 });
@@ -920,6 +960,167 @@ test('guest mail failure does not break the save', () => {
   });
   assert.equal(rows(env, 'Respuestas').length, 1);
   assert.ok(env.state.errors.some((e) => e.startsWith('confirmGuest')));
+});
+
+// Named companions (acompanantes) and the Invitados tab.
+
+test('GET: named companions in order; maxCompanions is the larger of acompanantes_max and the names', () => {
+  const env = makeEnv();
+  const t2 = get(env, 'TEST02').invitation;
+  assert.deepEqual(t2.companions, ['Pablo Prueba']);
+  assert.equal(t2.maxCompanions, 1);
+  const t3 = get(env, 'TEST03').invitation;
+  assert.deepEqual(t3.companions, ['Luis Prueba', 'Marta Prueba']);
+  assert.equal(t3.maxCompanions, 3);
+  // Names beyond acompanantes_max raise the effective max (TEST01 declares 0).
+  env.ss.getSheetByName('Invitaciones').grid[1][4] = 'Ana Test, Luis Test';
+  const t1 = get(env, 'TEST01').invitation;
+  assert.deepEqual(t1.companions, ['Ana Test', 'Luis Test']);
+  assert.equal(t1.maxCompanions, 2);
+});
+
+test('GET: at most 10 named companions; empty items dropped', () => {
+  const env = makeEnv();
+  const names = ['  ', 'Ana Uno', ''].concat(Array.from({ length: 11 }, (_, i) => `Persona ${i}`));
+  env.ss.getSheetByName('Invitaciones').grid[2][4] = names.join(','); // row 2 is TEST02
+  const t = get(env, 'TEST02').invitation;
+  assert.equal(t.companions.length, 10);
+  assert.equal(t.companions[0], 'Ana Uno');
+  assert.equal(t.companions[9], 'Persona 8');
+  assert.equal(t.maxCompanions, 10);
+});
+
+test('sheet without the acompanantes column: still works, companions empty, setup() appends the header', () => {
+  const env = makeEnv({ noCompanionsColumn: true });
+  const t2 = get(env, 'TEST02').invitation;
+  assert.deepEqual(t2.companions, []);
+  assert.equal(t2.maxCompanions, 1);
+  assert.equal(post(env, yes2()).ok, true);
+  assert.equal(post(env, no3()).ok, true);
+  env.ctx.setup();
+  const head = env.ss.getSheetByName('Invitaciones').grid[0];
+  assert.equal(head[head.length - 1], 'acompanantes');
+  assert.deepEqual(get(env, 'TEST02').invitation.companions, []);
+});
+
+test('setup(): Invitados lists everyone as pending, incl. the unnamed "(+1 sin nombre)" slot', () => {
+  const env = makeEnv();
+  env.ctx.setup();
+  const g = rows(env, 'Invitados');
+  assert.equal(g[0].invitación, 'Familia de prueba 0');
+  assert.equal(g[0].grupo, 'Prueba');
+  assert.deepEqual(
+    g.map((r) => [r.código, r.nombre, r.rol, r.estado]),
+    [
+      ['TEST01', 'Juan García', 'principal', '⏳ Pendiente'],
+      ['TEST02', 'Ana Pérez', 'principal', '⏳ Pendiente'],
+      ['TEST02', 'Pablo Prueba', 'acompañante', '⏳ Pendiente'],
+      ['TEST03', 'Luis Martín', 'principal', '⏳ Pendiente'],
+      ['TEST03', 'Luis Prueba', 'acompañante', '⏳ Pendiente'],
+      ['TEST03', 'Marta Prueba', 'acompañante', '⏳ Pendiente'],
+      ['TEST03', '(+1 sin nombre)', 'acompañante', '⏳ Pendiente'],
+    ],
+  );
+});
+
+test('Invitados totals (L:M) are COUNTIF(S) formulas over the tab, not numbers', () => {
+  const env = makeEnv();
+  env.ctx.setup();
+  const g = env.ss.getSheetByName('Invitados').grid;
+  assert.deepEqual(
+    g.slice(0, 7).map((r) => [r[11], r[12]]),
+    [
+      ['Asistentes confirmados', '=COUNTIF($E$2:$E$2000,"✅ Viene")'],
+      ['No vienen', '=COUNTIF($E$2:$E$2000,"❌ No viene")'],
+      ['Pendientes', '=COUNTIF($E$2:$E$2000,"⏳ Pendiente")'],
+      ['Menú adulto', '=COUNTIFS($E$2:$E$2000,"✅ Viene",$F$2:$F$2000,"Adulto")'],
+      ['Menú infantil', '=COUNTIFS($E$2:$E$2000,"✅ Viene",$F$2:$F$2000,"Infantil")'],
+      ['Menú vegetariano', '=COUNTIFS($E$2:$E$2000,"✅ Viene",$F$2:$F$2000,"Vegetariano")'],
+      ['Necesitan autobús', '=COUNTIFS($E$2:$E$2000,"✅ Viene",$H$2:$H$2000,"<>No")'],
+    ],
+  );
+});
+
+test('Invitados after a yes: people with menu, transport and lodging; companion not in the response is "No viene"', () => {
+  const env = makeEnv();
+  assert.equal(post(env, yes1()).ok, true);
+  const all = rows(env, 'Invitados');
+  const g = all.filter((r) => r.código === 'TEST02');
+  assert.deepEqual(
+    g.map((r) => [r.nombre, r.rol, r.estado, r['menú'], r.transporte]),
+    [
+      ['Ana Pérez Ruiz', 'principal', '✅ Viene', 'Adulto', 'Solo ida'],
+      ['Pablo Prueba', 'acompañante', '❌ No viene', '', ''],
+    ],
+  );
+  assert.equal(all.find((r) => r.código === 'TEST01').estado, '⏳ Pendiente');
+  // Full response: lodging is shown on the person rows.
+  assert.equal(post(env, yes2()).ok, true);
+  const again = rows(env, 'Invitados').filter((r) => r.código === 'TEST02');
+  assert.deepEqual(
+    again.map((r) => [r.nombre, r.estado, r['menú'], r.alergias, r.transporte, r.alojamiento]),
+    [
+      ['Ana Pérez Ruiz', '✅ Viene', 'Adulto', '', 'Ida y vuelta', 'Hotel en Cardona'],
+      ['Pablo Ruiz', '✅ Viene', 'Vegetariano', 'frutos secos', 'Ida y vuelta', 'Hotel en Cardona'],
+      ['Pablo Prueba', '❌ No viene', '', '', '', ''],
+    ],
+  );
+});
+
+test('Invitados: a named companion who is in the response is matched without accents or case', () => {
+  const env = makeEnv();
+  const body = yes2();
+  body.people[1].fullName = 'PABLO prueba';
+  assert.equal(post(env, body).ok, true);
+  const g = rows(env, 'Invitados').filter((r) => r.código === 'TEST02');
+  assert.deepEqual(
+    g.map((r) => [r.nombre, r.estado]),
+    [
+      ['Ana Pérez Ruiz', '✅ Viene'],
+      ['PABLO prueba', '✅ Viene'],
+    ],
+  );
+});
+
+test('Invitados after a no: principal and named companions "No viene"; unnamed slots omitted', () => {
+  const env = makeEnv();
+  assert.equal(post(env, no3()).ok, true);
+  const g = rows(env, 'Invitados').filter((r) => r.código === 'TEST03');
+  assert.deepEqual(
+    g.map((r) => [r.nombre, r.rol, r.estado]),
+    [
+      ['Luis Martín', 'principal', '❌ No viene'],
+      ['Luis Prueba', 'acompañante', '❌ No viene'],
+      ['Marta Prueba', 'acompañante', '❌ No viene'],
+    ],
+  );
+});
+
+test('Invitados rebuild failure: the POST still succeeds, the failure is logged, the lock is released', () => {
+  const env = makeEnv();
+  env.ctx.setup();
+  env.ss.getSheetByName('Invitados').failAppend = true; // test hook: the next setValues on the tab throws
+  assert.deepEqual(post(env, yes2()), {
+    ok: true,
+    savedAt: '2027-02-01T18:00:00+01:00',
+    weekend: true,
+  });
+  assert.equal(rows(env, 'Respuestas').length, 2);
+  assert.ok(env.state.errors.some((e) => e.startsWith('rebuildGuests')));
+  assert.equal(env.state.released, 1);
+});
+
+test('menu: "Actualizar invitados" is registered and updateGuests rebuilds the tab from scratch', () => {
+  const env = makeEnv();
+  env.ctx.onOpen();
+  const item = env.state.menu.find(([label]) => label === 'Actualizar invitados');
+  assert.ok(item, 'menu item present');
+  assert.equal(item[1], 'updateGuests');
+  env.ctx.setup();
+  env.ss.getSheetByName('Invitados').grid = []; // wiped by hand
+  env.ctx.updateGuests();
+  assert.equal(rows(env, 'Invitados').length, 7);
+  assert.equal(env.state.alerts[env.state.alerts.length - 1], 'Invitados actualizados.');
 });
 
 // ------------------------------------------------------------------ runner

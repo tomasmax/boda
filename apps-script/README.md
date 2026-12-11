@@ -29,6 +29,8 @@ No cambies los nombres de las cabeceras (`codigo`, `nombre_invitacion`, `acompan
 
 **Hojas creadas antes de la confirmación por email:** pega el `Code.gs` nuevo y ejecuta **Boda → Configurar hoja**: añade sola la cabecera `email` al final de `Respuestas` (el script busca las columnas por nombre, así que da igual dónde quede) y recalcula el Resumen. Sin la columna `email` las respuestas se guardan igual; solo que el email del invitado no queda anotado en la hoja.
 
+**Hojas creadas antes de los acompañantes con nombre:** el mismo procedimiento: pega el `Code.gs` nuevo, ejecuta **Boda → Configurar hoja** y despliega una nueva versión (sección 11). La configuración añade la cabecera `acompanantes` al final de `Invitaciones` y crea la pestaña `Invitados`. Sin la columna `acompanantes` todo sigue funcionando; solo que no hay nombres de acompañantes escritos de antemano.
+
 ## 3. Abrir el editor de Apps Script
 
 1. En la hoja: **Extensiones → Apps Script**. Se abre una pestaña con el editor.
@@ -52,7 +54,7 @@ Los destinatarios **no están en el código**. Se guardan en las propiedades del
 2. **Boda → Configurar hoja**. La primera vez Google pide permisos:
    - "Revisión de permisos" → elige tu cuenta.
    - Si sale "Google no ha verificado esta aplicación": **Configuración avanzada → Ir a RSVP boda (no seguro)** → **Permitir**. Es tu propio script, es normal.
-3. La configuración crea la pestaña `Resumen`, pone las fórmulas de estado en `Invitaciones`, las listas desplegables y la cabecera fija. Si todo va bien, sale el aviso "Hoja configurada".
+3. La configuración crea la pestaña `Resumen`, pone las fórmulas de estado en `Invitaciones`, las listas desplegables, la cabecera fija y la pestaña `Invitados` (ver sección 13b). Si todo va bien, sale el aviso "Hoja configurada".
 
 ## 6. Generar los códigos y los enlaces
 
@@ -60,6 +62,10 @@ Los destinatarios **no están en el código**. Se guardan en las propiedades del
 2. **Boda → Rellenar enlaces**: escribe en `enlace` el enlace de cada invitación, `https://boda.irlanda.tomasmadariaga.com/rsvp?c=CODIGO` (si cambia el dominio, cambia `SITE` en `Code.gs`). Ese es el enlace que se envía a cada familia.
 
 Para tener los 150 códigos: escribe las 150 invitaciones (con `nombre_invitacion`, `invitado_principal`, `acompanantes_max` y `fin_de_semana` = sí/no) y después usa los dos botones. Se pueden volver a usar sin problema: solo tocan códigos vacíos (o enlaces).
+
+### Nombres de los acompañantes (`acompanantes`)
+
+La columna `acompanantes` de `Invitaciones` es opcional. Si la rellenáis, escribid los nombres de los acompañantes separados por comas, por ejemplo `Pablo García, Marta López`. La web los toma en orden y la pestaña `Invitados` los lista con su nombre. Se leen como máximo 10 nombres, y las plazas de acompañante son el mayor entre `acompanantes_max` y el número de nombres. Así, una invitación con dos nombres y `acompanantes_max` = 1 tiene 2 plazas.
 
 ## 7. Probar el email
 
@@ -106,7 +112,7 @@ curl -sL -H 'Content-Type: text/plain;charset=utf-8' \
   "URL_EXEC"
 ```
 
-Cada POST de prueba **escribe filas y envía un email** a los novios. Revisa la hoja después y borra las pruebas (ver siguiente sección).
+Cada POST de prueba **escribe filas y envía un email** a los novios. Revisa la hoja después (también la pestaña `Invitados`) y borra las pruebas (ver siguiente sección).
 
 Errores posibles (siempre HTTP 200, el error va en el JSON): `not_found`, `closed`, `invalid` (con `details`, por ejemplo `people[1].menu`), `rate_limited` (más de 10 envíos al día para un mismo código, o más de 300 búsquedas fallidas en una hora), `busy` (dos envíos a la vez; reintentar) y `server` (error interno inesperado; mira **Ejecuciones**, no reintentes en bucle).
 
@@ -114,8 +120,9 @@ Errores posibles (siempre HTTP 200, el error va en el JSON): `not_found`, `close
 
 1. En `Invitaciones`: borra las filas de `TEST01`, `TEST02` y `TEST03` (selecciona las filas → clic derecho → Eliminar filas).
 2. En `Respuestas`: borra **todas** las filas de prueba (las que tengan `codigo` TEST01/02/03). Si no hay respuestas reales, puedes borrar todo menos la cabecera.
-3. En `Resumen`, todo debe quedar a cero. Las fórmulas no hay que tocarlas.
-4. El límite por código y la cuota de email se reinician solos cada día; no hay que tocar nada.
+3. **Boda → Actualizar invitados**: `Invitados` se reconstruye sin las filas de prueba.
+4. En `Resumen`, todo debe quedar a cero. Las fórmulas no hay que tocarlas.
+5. El límite por código y la cuota de email se reinician solos cada día; no hay que tocar nada.
 
 No borres la cabecera de las pestañas ni la pestaña `Resumen`.
 
@@ -145,6 +152,19 @@ La URL `/exec` **no cambia** y la web sigue funcionando. Si haces **Nueva implem
 - Un "no asisto" = una fila sin datos de persona, con `asiste = no`.
 - El `email` del invitado es opcional y se guarda en todas las filas de la versión. Si lo ha puesto, recibe un correo de confirmación: con la invitación de calendario (`.ics`) si asiste, o un aviso de respuesta si no asiste. Si modifica su respuesta, recibe otro correo que dice que se han recibido los cambios. Ese correo sale de la misma cuota de Gmail (ver sección 12).
 - El rol de los acompañantes se guarda como `acompanante` (sin ñ), tal y como lo envía la web.
+
+## 13b. Pestaña `Invitados`: quién viene y quién no
+
+`Invitados` la genera el script: **no la edites a mano**, se borra y se vuelve a escribir. Tiene una fila por persona de cada invitación con código (incluidas las de prueba). Columnas: `invitación | código | nombre | rol | estado | menú | alergias | transporte | alojamiento | grupo`.
+
+- **⏳ Pendiente**: la invitación no ha respondido. Aparecen el titular, los acompañantes con nombre y una fila `(+1 sin nombre)` por cada plaza sin nombre.
+- **✅ Viene**: cada persona de la última respuesta, con su menú, alergias, transporte y alojamiento.
+- **❌ No viene**: los acompañantes con nombre que no están en la última respuesta, o todas las personas si la respuesta es "no asisto".
+
+Los totales están a la derecha, en las columnas `L:M` (asistentes, no vienen, pendientes, menú adulto, infantil y vegetariano, y los que necesitan autobús). Son fórmulas sobre la propia pestaña, así que se actualizan solas.
+
+- Se reconstruye **después de cada confirmación**. Si el fallo es al escribir `Invitados`, la confirmación se guarda igual y el fallo queda en **Ejecuciones**.
+- Se reconstruye también con **Boda → Configurar hoja** y con **Boda → Actualizar invitados**. Úsalo si cambias invitaciones o nombres a mano (no se actualiza al editar `Invitaciones`).
 
 ## 14. Qué no hace el script
 

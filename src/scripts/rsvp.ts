@@ -3,15 +3,14 @@
 import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
 import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
 import { isValidOptionalEmail } from '../lib/rsvp-email';
+import { initialPeople, sentPeople } from '../lib/rsvp-people';
 import { busFrom, transportFrom } from '../lib/rsvp-transport';
+import type { PersonState } from '../lib/rsvp-people';
 import { withBase } from '../lib/url';
 import { onPage } from './page';
 
-interface PersonDraft {
-  fullName: string;
-  menu: string;
-  allergies: string;
-}
+// Drafts saved before the companion toggle have no `coming` or `named`: coming defaults to true.
+type PersonDraft = PersonState;
 interface Draft {
   attending: string;
   people: PersonDraft[];
@@ -52,9 +51,9 @@ onPage(() => {
   return mount(root);
 });
 
-const emptyDraft = (primary: string): Draft => ({
+const emptyDraft = (inv: Invitation): Draft => ({
   attending: '',
-  people: [{ fullName: primary, menu: 'adulto', allergies: '' }],
+  people: initialPeople(inv, null),
   transport: '',
   lodging: '',
   song: '',
@@ -64,11 +63,11 @@ const emptyDraft = (primary: string): Draft => ({
   step: 1,
 });
 
-function draftFrom(r: ResponseBody): Draft {
+function draftFrom(r: ResponseBody, inv: Invitation): Draft {
   return {
-    ...emptyDraft(''),
+    ...emptyDraft(inv),
     attending: r.attending ? 'yes' : 'no',
-    people: r.attending ? r.people.map((p) => ({ fullName: p.fullName, menu: p.menu, allergies: p.allergies })) : [],
+    people: initialPeople(inv, r),
     transport: r.attending ? (r.transport ?? '') : '',
     lodging: r.lodging ?? '',
     song: r.song ?? '',
@@ -146,6 +145,10 @@ function mount(root: HTMLElement): () => void {
   const checkedIn = (name: string) =>
     form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
 
+  /** The principal (first card) always comes; a companion comes unless marked "No viene". */
+  const isComing = (card: HTMLElement, i: number) =>
+    i === 0 || card.querySelector<HTMLInputElement>('[data-coming-field] input:checked')?.value !== 'no';
+
   function addCard(p: PersonDraft) {
     const frag = tpl.content.cloneNode(true) as DocumentFragment;
     const card = frag.querySelector<HTMLElement>('[data-person]')!;
@@ -165,6 +168,11 @@ function mount(root: HTMLElement): () => void {
       r.name = `m${id}`;
       r.checked = r.value === p.menu;
     });
+    card.querySelectorAll<HTMLInputElement>('[data-coming-field] input').forEach((r) => {
+      r.name = `c${id}`;
+      r.checked = r.value === (p.coming === false ? 'no' : 'si');
+    });
+    card.dataset.named = p.named ? '1' : '';
     personsEl.append(frag);
   }
 
@@ -173,13 +181,18 @@ function mount(root: HTMLElement): () => void {
     const max = inv?.maxCompanions ?? 0;
     const companions = list.length - 1;
     list.forEach((card, i) => {
+      const coming = isComing(card, i);
       card.dataset.role = i ? 'acompanante' : 'principal';
       card.querySelector('[data-person-title]')!.textContent = i ? `Acompañante ${i}` : 'Invitado principal';
+      card.querySelector<HTMLElement>('[data-coming-field]')!.hidden = i === 0;
+      card.querySelector<HTMLElement>('[data-person-details]')!.hidden = !coming;
       const rm = card.querySelector<HTMLButtonElement>('[data-remove]')!;
-      rm.hidden = i === 0;
+      // Named companions are never removed: they can only be marked "No viene".
+      rm.hidden = i === 0 || card.dataset.named === '1';
       const who = card.querySelector<HTMLInputElement>('[data-name]')!.value.trim() || `acompañante ${i}`;
       rm.setAttribute('aria-label', `Quitar a ${who}`);
     });
+    // Every companion card counts against maxCompanions, coming or not.
     const left = max - companions;
     addBtn.hidden = max === 0 || left <= 0;
     addNote.textContent =
@@ -192,7 +205,9 @@ function mount(root: HTMLElement): () => void {
 
   function renderPersons(list: PersonDraft[]) {
     cards().forEach((c) => c.remove());
-    const people = list.length ? list : [{ fullName: inv?.primaryGuest ?? '', menu: 'adulto', allergies: '' }];
+    const people = list.length
+      ? list
+      : [{ fullName: inv?.primaryGuest ?? '', menu: 'adulto', allergies: '', coming: true, named: false }];
     people.slice(0, (inv?.maxCompanions ?? 0) + 1).forEach(addCard);
     updatePersons();
   }
@@ -206,10 +221,12 @@ function mount(root: HTMLElement): () => void {
   function read(): Draft {
     return {
       attending: attending(),
-      people: cards().map((c) => ({
+      people: cards().map((c, i) => ({
         fullName: c.querySelector<HTMLInputElement>('[data-name]')!.value,
         menu: c.querySelector<HTMLInputElement>('[data-field="menu"] input:checked')?.value ?? 'adulto',
         allergies: c.querySelector<HTMLInputElement>('[data-allergies]')!.value,
+        coming: isComing(c, i),
+        named: c.dataset.named === '1',
       })),
       transport: transportFrom(checkedIn('bus'), checkedIn('trip')),
       lodging: $<HTMLInputElement>('#lodging').value,
@@ -248,6 +265,8 @@ function mount(root: HTMLElement): () => void {
     if (kind === 'transport') {
       return transportFrom(checkedIn('bus'), checkedIn('trip')) ? null : 'Elijan si necesitan autobús.';
     }
+    // The "¿Viene?" choice always has a value (radio), so it never fails on its own.
+    if (kind === 'coming') return null;
     if (kind === 'menu') return f.querySelector('input:checked') ? null : 'Elijan un menú para esta persona.';
     if (kind === 'email') {
       return isValidOptionalEmail(f.querySelector<HTMLInputElement>('input')!.value)
@@ -303,14 +322,15 @@ function mount(root: HTMLElement): () => void {
     return `${who}: ${kind === 'name' ? 'nombre completo' : 'menú'}`;
   }
 
-  /** Fields of one step that must pass before moving on. */
+  /** Fields of one step that must pass before moving on. Cards marked "No viene" are not checked. */
   function validate(n: number): HTMLElement[] {
+    const comingCards = cards().filter((c, i) => isComing(c, i));
     const fields =
       n === 1
         ? [$('[data-field="attending"]')]
         : n === 2
           ? [
-              ...cards().flatMap((c) => $$('[data-field="name"], [data-field="menu"]', c)),
+              ...comingCards.flatMap((c) => $$('[data-field="name"], [data-field="menu"]', c)),
               $('[data-field="transport"]'),
             ]
           : n === 3
@@ -411,20 +431,26 @@ function mount(root: HTMLElement): () => void {
       box.innerHTML = group('Asistencia', 1, rows);
       return;
     }
-    const people = d.people
+    const coming = sentPeople(d.people);
+    const people = coming
       .map((p, i) => {
         const name = p.fullName.trim() || (i ? `Acompañante ${i}` : 'Invitado principal');
         const meta = `${MENU[p.menu]} · ${p.allergies.trim() ? `Alergias: ${p.allergies.trim()}` : 'Sin alergias'}`;
         return `<div class="summary__person"><p class="summary__person-name">${esc(name)}</p><p class="summary__person-meta">${esc(meta)}</p></div>`;
       })
       .join('');
+    const notComing = d.people
+      .filter((p) => !p.coming)
+      .map((p) => p.fullName.trim() || 'Acompañante')
+      .join(', ');
+    const personRows: [string, string][] = notComing ? [['No vienen', notComing]] : [];
     const logistics: [string, string][] = [['Autobús', TRANSPORT[d.transport] ?? 'Sin indicar']];
     if (d.lodging.trim()) logistics.push(['Alojamiento', d.lodging.trim()]);
     if (d.song.trim()) logistics.push(['Canción', d.song.trim()]);
     if (d.messageYes.trim()) logistics.push(['Mensaje', d.messageYes.trim()]);
     box.innerHTML =
       group('Asistencia', 1, [['Respuesta', 'Sí, allí estaremos'], ...emailRows]) +
-      group(d.people.length > 1 ? 'Personas' : 'Persona', 2, [], people) +
+      group(coming.length > 1 ? 'Personas' : 'Persona', 2, personRows, people) +
       group('Logística', 2, logistics);
   }
 
@@ -468,8 +494,9 @@ function mount(root: HTMLElement): () => void {
     const p: RsvpPayload = {
       code,
       attending: yes,
+      // Only the people who are coming (the principal first) are sent.
       people: yes
-        ? d.people.map((x, i) => ({
+        ? sentPeople(d.people).map((x, i) => ({
             fullName: x.fullName.trim(),
             role: i ? 'acompanante' : 'principal',
             menu: x.menu as RsvpPayload['people'][number]['menu'],
@@ -597,12 +624,12 @@ function mount(root: HTMLElement): () => void {
 
     if (res.closed) {
       $('[data-closed-summary]').hidden = !res.response;
-      if (res.response) renderSummary($('[data-closed-body]'), draftFrom(res.response), false);
+      if (res.response) renderSummary($('[data-closed-body]'), draftFrom(res.response, inv), false);
       setView('closed', true);
       return;
     }
     existing = !!res.response;
-    write(res.response ? draftFrom(res.response) : emptyDraft(inv.primaryGuest));
+    write(res.response ? draftFrom(res.response, inv) : emptyDraft(inv));
     let start = existing ? LAST_STEP : 1;
     const saved = loadDraft();
     if (saved) {
@@ -674,6 +701,7 @@ function mount(root: HTMLElement): () => void {
       // Taking the bus: open "¿Algo más?" so they can say where they stay (it decides the stops).
       if (checkedIn('bus') === 'si') $<HTMLDetailsElement>('[data-more]').open = true;
     }
+    if (target.closest('[data-coming-field]')) updatePersons();
     queueSave();
   });
 
@@ -701,7 +729,7 @@ function mount(root: HTMLElement): () => void {
   );
 
   addBtn.addEventListener('click', () => {
-    addCard({ fullName: '', menu: 'adulto', allergies: '' });
+    addCard({ fullName: '', menu: 'adulto', allergies: '', coming: true, named: false });
     updatePersons();
     cards().at(-1)!.querySelector<HTMLInputElement>('[data-name]')!.focus();
     queueSave();
@@ -725,7 +753,7 @@ function mount(root: HTMLElement): () => void {
   $('[data-discard]').addEventListener('click', () => {
     clearDraft();
     if (!inv) return;
-    write(lastResponse ? draftFrom(lastResponse) : emptyDraft(inv.primaryGuest));
+    write(lastResponse ? draftFrom(lastResponse, inv) : emptyDraft(inv));
     go(existing ? LAST_STEP : 1, { focus: false });
     say('Borrador descartado.');
   });

@@ -782,6 +782,13 @@ fieldset.field {
   }
 }
 
+/* Companion details: the menu and allergies collapse when the companion is marked "No viene" (hidden attribute) */
+.person__details {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
 /* Trip question appears under the bus question once "Sí" is chosen */
 fieldset.field[data-trip] {
   margin-block-start: var(--space-2);
