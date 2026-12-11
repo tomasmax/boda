@@ -813,9 +813,6 @@ fieldset.field[data-trip] {
   font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--c-line-strong);
-  text-underline-offset: 4px;
 }
 
 .more__summary:focus-visible {
@@ -850,4 +847,17 @@ fieldset.field[data-trip] {
 
 .hint a:hover {
   color: var(--c-ink);
+}
+
+/* What is inside "¿Algo más?", so it is not skipped */
+.more__what {
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+/* Only the title is underlined (the description and "(opcional)" stay plain) */
+.more__title {
+  text-decoration: underline;
+  text-decoration-color: var(--c-line-strong);
+  text-underline-offset: 4px;
 }

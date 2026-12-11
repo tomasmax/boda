@@ -691,7 +691,11 @@ function mount(root: HTMLElement): () => void {
       renderProgress(step);
       actions();
     }
-    if (name === 'bus') syncTransport();
+    if (name === 'bus') {
+      syncTransport();
+      // Taking the bus: open "¿Algo más?" so they can say where they stay (it decides the stops).
+      if (checkedIn('bus') === 'si') $<HTMLDetailsElement>('[data-more]').open = true;
+    }
     if (target.closest('[data-coming-field]')) updatePersons();
     queueSave();
   });
