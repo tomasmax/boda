@@ -482,14 +482,21 @@ fieldset.field {
 }
 
 .person__legend {
-  padding: 0;
-  margin-block-end: var(--space-1);
+  /* float takes the legend out of the fieldset border, so it sits inside the card as its title
+     instead of cutting the top edge (which left a darker strip above it) */
+  float: left;
+  inline-size: 100%;
+  padding: 0 0 var(--space-3);
+  margin: 0;
+  border-block-end: var(--rule-w) solid var(--c-line);
 }
 
 .person__legend span {
-  font-size: var(--fs-secondary);
-  color: var(--c-ink-2);
-  font-weight: 500;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--fs-lead);
+  font-weight: 400;
+  color: var(--c-ink);
 }
 
 .person__foot {
