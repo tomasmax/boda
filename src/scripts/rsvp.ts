@@ -268,12 +268,15 @@ function mount(root: HTMLElement): () => void {
    * Shows or hides a field's error. With announce, the message also goes to the aria-live region
    * (blur), so a screen reader announces it without moving focus.
    */
+  let announceTimer: number | undefined;
   function setErr(f: HTMLElement, msg: string | null, announce = false) {
     const err = f.querySelector<HTMLElement>(':scope > .error')!;
     err.id ||= `e${++uid}`;
     err.textContent = msg ?? '';
     err.hidden = !msg;
-    if (announce && msg) say(`${contextOf(f)}. ${msg}`);
+    // A moment later, so it does not talk over the label of the field that just got focus.
+    window.clearTimeout(announceTimer);
+    if (announce && msg) announceTimer = window.setTimeout(() => say(`${contextOf(f)}. ${msg}`), 500);
     f.querySelectorAll<HTMLElement>('input, textarea').forEach((c) => {
       // The control's own description (e.g. its hint) is stored only once;
       // the error id is appended after it and removed without touching the rest.
@@ -283,7 +286,7 @@ function mount(root: HTMLElement): () => void {
         c.setAttribute('aria-invalid', 'true');
         c.setAttribute('aria-describedby', [base, err.id].filter(Boolean).join(' '));
       } else {
-        c.removeAttribute('aria-invalid');
+        c.setAttribute('aria-invalid', 'false');
         if (base) c.setAttribute('aria-describedby', base);
         else c.removeAttribute('aria-describedby');
       }
