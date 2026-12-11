@@ -19,6 +19,9 @@ const deadlineLabel = formatDeadline(deadline);
 // Links to the home page (with the site base) and its contact section.
 const home = withBase('');
 const contactHref = withBase('#contacto');
+// Opened in a new tab so the form (and its draft) stays where it is.
+const transportHref = withBase('#transporte');
+const staysHref = withBase('#alojamiento');
 ---
 
 <div class="rsvp" data-rsvp data-deadline={deadline.toISOString()}>
@@ -64,6 +67,7 @@ const contactHref = withBase('#contacto');
         <label for="rsvp-code">¿Tienen su código?</label>
         <input
           id="rsvp-code"
+          aria-invalid="false"
           name="code"
           type="text"
           autocomplete="off"
@@ -95,7 +99,7 @@ const contactHref = withBase('#contacto');
     </button>
   </div>
 
-  <!-- Form in four steps -->
+  <!-- Form in three steps -->
   <div class="view" data-view="form" hidden>
     <p class="greeting" data-greeting></p>
 
@@ -104,10 +108,9 @@ const contactHref = withBase('#contacto');
         <li></li>
         <li></li>
         <li></li>
-        <li></li>
       </ol>
       <p class="progress__label" data-progress-label>
-        Paso 1 de 4 · Asistencia
+        Paso 1 de 3 · Asistencia
       </p>
     </div>
 
@@ -154,14 +157,135 @@ const contactHref = withBase('#contacto');
           </label>
           <textarea id="msg-no" name="messageNo" rows="4" maxlength="1000"></textarea>
         </div>
+      </section>
 
-        <!-- In step 1 (not in Logística) because a "no" answer skips the later steps -->
+      <!-- Step 2 · People, bus and extra details (the "no" answer skips this step) -->
+      <section class="step" data-step="2" hidden>
+        <h2 class="step__title" tabindex="-1">
+          ¿Quién viene y cómo llegan?
+        </h2>
+        <div class="persons" data-persons></div>
+        <div class="add-row">
+          <button type="button" class="btn btn--secondary" data-add hidden>
+            + Añadir acompañante
+          </button>
+          <p class="meta" data-add-note></p>
+        </div>
+
+        <fieldset class="field field--choices" data-field="transport">
+          <legend>
+            ¿Necesitan autobús?{' '}
+            <span class="req" aria-hidden="true">
+              *
+            </span>
+          </legend>
+          <div class="chips">
+            <label class="chip">
+              <input type="radio" name="bus" value="si" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>Sí</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="bus" value="no" />
+              <span class="chip__box" aria-hidden="true"></span>
+              <span>No</span>
+            </label>
+          </div>
+          <fieldset class="field field--choices" data-trip hidden>
+            <legend>Trayecto</legend>
+            <div class="chips">
+              <label class="chip">
+                <input type="radio" name="trip" value="ambos" checked />
+                <span class="chip__box" aria-hidden="true"></span>
+                <span>Ida y vuelta</span>
+              </label>
+              <label class="chip">
+                <input type="radio" name="trip" value="ida" />
+                <span class="chip__box" aria-hidden="true"></span>
+                <span>Solo ida</span>
+              </label>
+              <label class="chip">
+                <input type="radio" name="trip" value="vuelta" />
+                <span class="chip__box" aria-hidden="true"></span>
+                <span>Solo vuelta</span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="hint">
+            <a href={transportHref} target="_blank" rel="noopener">
+              Ver el recorrido y las paradas del autobús
+              <span class="visually-hidden"> (se abre en una pestaña nueva)</span>
+            </a>
+          </p>
+          <p class="error" hidden></p>
+        </fieldset>
+
+        <details class="more" data-more>
+          <summary class="more__summary">
+            <span class="more__text">
+              <span class="more__title">¿Algo más?</span>
+              <span class="more__what">Alojamiento, canción o un mensaje (opcional)</span>
+            </span>
+            <span class="more__chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="more__body">
+            <div class="field">
+              <label for="lodging">
+                ¿Dónde se alojan? <span class="opt">(opcional)</span>
+              </label>
+              <input
+                id="lodging"
+                name="lodging"
+                type="text"
+                maxlength="200"
+                autocomplete="off"
+                list="lodging-options"
+              />
+              <datalist id="lodging-options">
+                <option value="Cardona"></option>
+                <option value="Hostal Forn de Su"></option>
+                <option value="Hotel Villaró del Bosc"></option>
+              </datalist>
+              <p class="hint">
+                <a href={staysHref} target="_blank" rel="noopener">
+                  Ver opciones de alojamiento
+                  <span class="visually-hidden"> (se abre en una pestaña nueva)</span>
+                </a>
+              </p>
+            </div>
+            <div class="field">
+              <label for="song">
+                ¿Qué canción no puede faltar? <span class="opt">(opcional)</span>
+              </label>
+              <input id="song" name="song" type="text" maxlength="200" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="msg-yes">
+                ¿Algo que quieran contarnos? <span class="opt">(opcional)</span>
+              </label>
+              <textarea id="msg-yes" name="messageYes" rows="4" maxlength="1000"></textarea>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Step 3 · Summary and email (both answers end here) -->
+      <section class="step" data-step="3" hidden>
+        <h2 class="step__title" tabindex="-1">
+          Revisen antes de enviar
+        </h2>
+        <div class="summary" data-summary></div>
         <div class="field" data-field="email">
           <label for="email">
-            Email para la confirmación <span class="opt">(opcional)</span>
+            ¿Les enviamos una copia por email? <span class="opt">(opcional)</span>
           </label>
+          <!-- Above the input, so the browser's autofill popup does not cover it -->
+          <p class="hint" id="email-hint">
+            Les enviaremos un resumen y la invitación para el calendario.
+          </p>
           <input
             id="email"
+            aria-invalid="false"
             name="email"
             type="email"
             maxlength="254"
@@ -171,89 +295,8 @@ const contactHref = withBase('#contacto');
             spellcheck="false"
             aria-describedby="email-hint"
           />
-          <p class="hint" id="email-hint">
-            Les enviaremos un resumen y la invitación para el calendario.
-          </p>
           <p class="error" hidden></p>
         </div>
-      </section>
-
-      <!-- Step 2 · People -->
-      <section class="step" data-step="2" hidden>
-        <h2 class="step__title" tabindex="-1">
-          ¿Quién viene?
-        </h2>
-        <div class="persons" data-persons></div>
-        <div class="add-row">
-          <button type="button" class="btn btn--secondary" data-add hidden>
-            + Añadir acompañante
-          </button>
-          <p class="meta" data-add-note></p>
-        </div>
-      </section>
-
-      <!-- Step 3 · Logistics -->
-      <section class="step" data-step="3" hidden>
-        <h2 class="step__title" tabindex="-1">
-          Un par de detalles
-        </h2>
-        <fieldset class="field field--choices" data-field="transport">
-          <legend>
-            Transporte{' '}
-            <span class="req" aria-hidden="true">
-              *
-            </span>
-          </legend>
-          <div class="chips">
-            <label class="chip">
-              <input type="radio" name="transport" value="ida" />
-              <span class="chip__box" aria-hidden="true"></span>
-              <span>Ida</span>
-            </label>
-            <label class="chip">
-              <input type="radio" name="transport" value="vuelta" />
-              <span class="chip__box" aria-hidden="true"></span>
-              <span>Vuelta</span>
-            </label>
-            <label class="chip">
-              <input type="radio" name="transport" value="ambos" />
-              <span class="chip__box" aria-hidden="true"></span>
-              <span>Ambos</span>
-            </label>
-            <label class="chip">
-              <input type="radio" name="transport" value="no" />
-              <span class="chip__box" aria-hidden="true"></span>
-              <span>No</span>
-            </label>
-          </div>
-          <p class="error" hidden></p>
-        </fieldset>
-        <div class="field">
-          <label for="lodging">
-            ¿Dónde tienen previsto alojarse? <span class="opt">(opcional)</span>
-          </label>
-          <input id="lodging" name="lodging" type="text" maxlength="200" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="song">
-            ¿Qué canción no puede faltar? <span class="opt">(opcional)</span>
-          </label>
-          <input id="song" name="song" type="text" maxlength="200" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="msg-yes">
-            ¿Algo que quieran contarnos? <span class="opt">(opcional)</span>
-          </label>
-          <textarea id="msg-yes" name="messageYes" rows="4" maxlength="1000"></textarea>
-        </div>
-      </section>
-
-      <!-- Step 4 · Summary -->
-      <section class="step" data-step="4" hidden>
-        <h2 class="step__title" tabindex="-1">
-          Revisen antes de enviar
-        </h2>
-        <div class="summary" data-summary></div>
       </section>
 
       <div class="form-alert" data-form-alert tabindex="-1" aria-live="polite" hidden></div>
@@ -292,7 +335,7 @@ const contactHref = withBase('#contacto');
               *
             </span>
           </label>
-          <input type="text" autocomplete="off" maxlength="120" required data-name />
+          <input type="text" autocomplete="off" maxlength="120" required aria-invalid="false" data-name />
           <p class="error" hidden></p>
         </div>
 
@@ -328,7 +371,9 @@ const contactHref = withBase('#contacto');
             Alergias o intolerancias <span class="opt">(opcional)</span>
           </label>
           <input type="text" maxlength="300" autocomplete="off" data-allergies />
-          <p class="hint">Déjenlo vacío si no hay ninguna.</p>
+          <p class="hint" data-allergies-hint>
+            Ej.: frutos secos, gluten. Déjenlo vacío si no hay ninguna.
+          </p>
         </div>
 
         <div class="person__foot">
