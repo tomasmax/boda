@@ -67,6 +67,7 @@ const staysHref = withBase('#alojamiento');
         <label for="rsvp-code">¿Tienen su código?</label>
         <input
           id="rsvp-code"
+          aria-invalid="false"
           name="code"
           type="text"
           autocomplete="off"
@@ -278,8 +279,13 @@ const staysHref = withBase('#alojamiento');
           <label for="email">
             ¿Les enviamos una copia por email? <span class="opt">(opcional)</span>
           </label>
+          <!-- Above the input, so the browser's autofill popup does not cover it -->
+          <p class="hint" id="email-hint">
+            Les enviaremos un resumen y la invitación para el calendario.
+          </p>
           <input
             id="email"
+            aria-invalid="false"
             name="email"
             type="email"
             maxlength="254"
@@ -289,9 +295,6 @@ const staysHref = withBase('#alojamiento');
             spellcheck="false"
             aria-describedby="email-hint"
           />
-          <p class="hint" id="email-hint">
-            Les enviaremos un resumen y la invitación para el calendario.
-          </p>
           <p class="error" hidden></p>
         </div>
       </section>
@@ -332,7 +335,7 @@ const staysHref = withBase('#alojamiento');
               *
             </span>
           </label>
-          <input type="text" autocomplete="off" maxlength="120" required data-name />
+          <input type="text" autocomplete="off" maxlength="120" required aria-invalid="false" data-name />
           <p class="error" hidden></p>
         </div>
 

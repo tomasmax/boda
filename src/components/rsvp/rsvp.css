@@ -912,6 +912,7 @@ fieldset.field[data-trip] {
   .more::details-content {
     block-size: 0;
     overflow: clip;
+    contain: layout;
     opacity: 0;
     transition:
       block-size var(--motion-200) var(--ease-out),

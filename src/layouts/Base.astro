@@ -57,8 +57,10 @@ const ogImage = new URL(withBase('og.jpg'), Astro.site);
 
     <style is:global>
       /* Native cross-document view transitions: real page loads, so the browser history works as usual */
-      @view-transition {
-        navigation: auto;
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
       }
     </style>
   </head>
