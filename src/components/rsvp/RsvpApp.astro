@@ -19,6 +19,9 @@ const deadlineLabel = formatDeadline(deadline);
 // Links to the home page (with the site base) and its contact section.
 const home = withBase('');
 const contactHref = withBase('#contacto');
+// Opened in a new tab so the form (and its draft) stays where it is.
+const transportHref = withBase('#transporte');
+const staysHref = withBase('#alojamiento');
 ---
 
 <div class="rsvp" data-rsvp data-deadline={deadline.toISOString()}>
@@ -207,6 +210,12 @@ const contactHref = withBase('#contacto');
               </label>
             </div>
           </fieldset>
+          <p class="hint">
+            <a href={transportHref} target="_blank" rel="noopener">
+              Ver el recorrido y las paradas del autobús
+              <span class="visually-hidden"> (se abre en una pestaña nueva)</span>
+            </a>
+          </p>
           <p class="error" hidden></p>
         </fieldset>
 
@@ -232,6 +241,12 @@ const contactHref = withBase('#contacto');
                 <option value="Hostal Forn de Su"></option>
                 <option value="Hotel Villaró del Bosc"></option>
               </datalist>
+              <p class="hint">
+                <a href={staysHref} target="_blank" rel="noopener">
+                  Ver opciones de alojamiento
+                  <span class="visually-hidden"> (se abre en una pestaña nueva)</span>
+                </a>
+              </p>
             </div>
             <div class="field">
               <label for="song">
