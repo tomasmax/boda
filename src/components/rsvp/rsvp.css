@@ -832,3 +832,15 @@ fieldset.field[data-trip] {
   font-size: var(--fs-secondary);
   color: var(--c-ink-2);
 }
+
+/* Links to the travel info on the main page (bus route, stays) */
+.hint a {
+  color: var(--c-ink-2);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.hint a:hover {
+  color: var(--c-ink);
+}
