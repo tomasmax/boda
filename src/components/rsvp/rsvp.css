@@ -782,6 +782,50 @@ fieldset.field {
   }
 }
 
+/* Trip question appears under the bus question once "Sí" is chosen */
+fieldset.field[data-trip] {
+  margin-block-start: var(--space-2);
+}
+
+/* Optional extras (lodging, song, message) under the bus question */
+.more {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding-block-start: var(--space-5);
+  border-block-start: var(--rule-w) solid var(--c-line);
+}
+
+.more__summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-block-size: var(--size-touch);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--c-line-strong);
+  text-underline-offset: 4px;
+}
+
+.more__summary:focus-visible {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 3px;
+}
+
+.more[open] .more__summary {
+  margin-block-end: var(--space-2);
+}
+
+.more__body {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+
 /* Note shown while a slow submission is still running (scripts/rsvp.ts) */
 .slow-hint {
   margin-block-start: var(--space-4);
