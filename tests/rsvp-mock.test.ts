@@ -153,6 +153,39 @@ describe('rsvp-mock closed states', () => {
   });
 });
 
+describe('rsvp-mock named companions and max', () => {
+  it('exposes the named companions per code (TEST01 none, TEST02 one, TEST03 two)', async () => {
+    expect(await mockGet('TEST01', OPEN)).toMatchObject({ invitation: { companions: [] } });
+    expect(await mockGet('TEST02', OPEN)).toMatchObject({ invitation: { companions: ['Pablo Prueba'] } });
+    expect(await mockGet('TEST03', OPEN)).toMatchObject({
+      invitation: { companions: ['Luis Prueba', 'Marta Prueba'], maxCompanions: 3 },
+    });
+  });
+
+  it('keeps named companions within maxCompanions', async () => {
+    for (const code of ['TEST01', 'TEST02', 'TEST03', 'CLOSED']) {
+      const res = await mockGet(code, OPEN);
+      if (!res.ok || !('invitation' in res)) throw new Error('expected an invitation');
+      expect(res.invitation.companions.length).toBeLessThanOrEqual(res.invitation.maxCompanions);
+    }
+  });
+
+  it('TEST03 leaves one unnamed +1 after the two named companions', async () => {
+    const people = [
+      principal('Pablo Ruiz'),
+      companion('Luis Prueba'),
+      companion('Marta Prueba'),
+      companion('Eva Ruiz'),
+    ];
+    expect(await mockPost(yes('TEST03', people), OPEN)).toMatchObject({ ok: true });
+    expect(await mockPost(yes('TEST03', [...people, companion('Iván Ruiz')]), OPEN)).toEqual({
+      ok: false,
+      error: 'invalid',
+      details: 'people',
+    });
+  });
+});
+
 describe('rsvp-mock GET', () => {
   it('returns the invitation for a known code (trimmed, case-insensitive)', async () => {
     const res = await mockGet('  test02 ', OPEN);

@@ -17,6 +17,8 @@ export interface Invitation {
   code: string;
   name: string;
   primaryGuest: string;
+  /** Named companions in order. Treat a missing value as [] (older API responses). */
+  companions: string[];
   maxCompanions: number;
   weekend: boolean;
 }

@@ -14,10 +14,38 @@ type MockInvitation = Omit<Invitation, 'code'> & {
 };
 
 const INVITATIONS: Record<string, MockInvitation> = {
-  TEST01: { name: 'Familia García', primaryGuest: 'Juan García', maxCompanions: 0, weekend: false, forceClosed: false },
-  TEST02: { name: 'Familia López', primaryGuest: 'Marta López', maxCompanions: 1, weekend: true, forceClosed: false },
-  TEST03: { name: 'Familia Ruiz', primaryGuest: 'Pablo Ruiz', maxCompanions: 3, weekend: false, forceClosed: false },
-  CLOSED: { name: 'Familia Soto', primaryGuest: 'Lucía Soto', maxCompanions: 1, weekend: false, forceClosed: true },
+  TEST01: {
+    name: 'Familia García',
+    primaryGuest: 'Juan García',
+    companions: [],
+    maxCompanions: 0,
+    weekend: false,
+    forceClosed: false,
+  },
+  TEST02: {
+    name: 'Familia López',
+    primaryGuest: 'Marta López',
+    companions: ['Pablo Prueba'],
+    maxCompanions: 1,
+    weekend: true,
+    forceClosed: false,
+  },
+  TEST03: {
+    name: 'Familia Ruiz',
+    primaryGuest: 'Pablo Ruiz',
+    companions: ['Luis Prueba', 'Marta Prueba'],
+    maxCompanions: 3,
+    weekend: false,
+    forceClosed: false,
+  },
+  CLOSED: {
+    name: 'Familia Soto',
+    primaryGuest: 'Lucía Soto',
+    companions: [],
+    maxCompanions: 1,
+    weekend: false,
+    forceClosed: true,
+  },
 };
 
 const TRANSPORTS: readonly Transport[] = ['ida', 'vuelta', 'ambos', 'no'];
@@ -93,6 +121,7 @@ export async function mockGet(rawCode: string, ctx: ApiContext): Promise<ApiResp
       code,
       name: inv.name,
       primaryGuest: inv.primaryGuest,
+      companions: [...inv.companions],
       maxCompanions: inv.maxCompanions,
       weekend: inv.weekend,
     },

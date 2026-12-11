@@ -3,14 +3,13 @@
 import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
 import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
 import { isValidOptionalEmail } from '../lib/rsvp-email';
+import { busFrom, initialPeople, sentPeople, transportFrom } from '../lib/rsvp-people';
+import type { PersonState } from '../lib/rsvp-people';
 import { withBase } from '../lib/url';
 import { onPage } from './page';
 
-interface PersonDraft {
-  fullName: string;
-  menu: string;
-  allergies: string;
-}
+// Drafts saved before the companion toggle have no `coming` or `named`: coming defaults to true.
+type PersonDraft = PersonState;
 interface Draft {
   attending: string;
   people: PersonDraft[];
@@ -23,9 +22,16 @@ interface Draft {
   step: number;
 }
 
-const STEPS = ['Asistencia', 'Personas', 'Logística', 'Resumen'];
+/** Steps of the form. "No" skips Personas (see skipping()). */
+const STEPS = ['Asistencia', 'Personas', 'Resumen'];
+const LAST_STEP = 3;
 const MENU: Record<string, string> = { adulto: 'Adulto', infantil: 'Infantil', vegetariano: 'Vegetariano' };
-const TRANSPORT: Record<string, string> = { ida: 'Ida', vuelta: 'Vuelta', ambos: 'Ambos', no: 'No' };
+const TRANSPORT: Record<string, string> = {
+  ida: 'Sí · Solo ida',
+  vuelta: 'Sí · Solo vuelta',
+  ambos: 'Sí · Ida y vuelta',
+  no: 'No',
+};
 /** Private weekend page. Only linked after a submission with weekend:true (see send). */
 const WEEKEND_HREF = withBase('fds-jmv3bkvv/');
 const ERR_COPY: Record<string, string> = {
@@ -44,9 +50,9 @@ onPage(() => {
   return mount(root);
 });
 
-const emptyDraft = (primary: string): Draft => ({
+const emptyDraft = (inv: Invitation): Draft => ({
   attending: '',
-  people: [{ fullName: primary, menu: 'adulto', allergies: '' }],
+  people: initialPeople(inv, null),
   transport: '',
   lodging: '',
   song: '',
@@ -56,18 +62,18 @@ const emptyDraft = (primary: string): Draft => ({
   step: 1,
 });
 
-function draftFrom(r: ResponseBody): Draft {
+function draftFrom(r: ResponseBody, inv: Invitation): Draft {
   return {
-    ...emptyDraft(''),
+    ...emptyDraft(inv),
     attending: r.attending ? 'yes' : 'no',
-    people: r.attending ? r.people.map((p) => ({ fullName: p.fullName, menu: p.menu, allergies: p.allergies })) : [],
+    people: initialPeople(inv, r),
     transport: r.attending ? (r.transport ?? '') : '',
     lodging: r.lodging ?? '',
     song: r.song ?? '',
     messageYes: r.attending ? (r.message ?? '') : '',
     messageNo: r.attending ? '' : (r.message ?? ''),
     email: r.email ?? '',
-    step: 4,
+    step: LAST_STEP,
   };
 }
 
@@ -135,22 +141,37 @@ function mount(root: HTMLElement): () => void {
   // With "No" there are no people or logistics steps: only attendance and summary.
   const skipping = () => attending() === 'no';
 
+  const checkedIn = (name: string) =>
+    form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
+
+  /** The principal (first card) always comes; a companion comes unless marked "No viene". */
+  const isComing = (card: HTMLElement, i: number) =>
+    i === 0 || card.querySelector<HTMLInputElement>('[data-coming-field] input:checked')?.value !== 'no';
+
   function addCard(p: PersonDraft) {
     const frag = tpl.content.cloneNode(true) as DocumentFragment;
     const card = frag.querySelector<HTMLElement>('[data-person]')!;
     const id = ++uid;
     const name = card.querySelector<HTMLInputElement>('[data-name]')!;
     const allergies = card.querySelector<HTMLInputElement>('[data-allergies]')!;
+    const allergiesHint = card.querySelector<HTMLElement>('[data-allergies-hint]')!;
     name.id = `n${id}`;
     name.value = p.fullName;
     card.querySelector<HTMLLabelElement>('[data-label-name]')!.htmlFor = name.id;
     allergies.id = `a${id}`;
     allergies.value = p.allergies;
+    allergiesHint.id = `h${id}`;
+    allergies.setAttribute('aria-describedby', allergiesHint.id);
     card.querySelector<HTMLLabelElement>('[data-label-allergies]')!.htmlFor = allergies.id;
     card.querySelectorAll<HTMLInputElement>('[data-field="menu"] input').forEach((r) => {
       r.name = `m${id}`;
       r.checked = r.value === p.menu;
     });
+    card.querySelectorAll<HTMLInputElement>('[data-coming-field] input').forEach((r) => {
+      r.name = `c${id}`;
+      r.checked = r.value === (p.coming === false ? 'no' : 'si');
+    });
+    card.dataset.named = p.named ? '1' : '';
     personsEl.append(frag);
   }
 
@@ -159,13 +180,18 @@ function mount(root: HTMLElement): () => void {
     const max = inv?.maxCompanions ?? 0;
     const companions = list.length - 1;
     list.forEach((card, i) => {
+      const coming = isComing(card, i);
       card.dataset.role = i ? 'acompanante' : 'principal';
       card.querySelector('[data-person-title]')!.textContent = i ? `Acompañante ${i}` : 'Invitado principal';
+      card.querySelector<HTMLElement>('[data-coming-field]')!.hidden = i === 0;
+      card.querySelector<HTMLElement>('[data-person-details]')!.hidden = !coming;
       const rm = card.querySelector<HTMLButtonElement>('[data-remove]')!;
-      rm.hidden = i === 0;
+      // Named companions are never removed: they can only be marked "No viene".
+      rm.hidden = i === 0 || card.dataset.named === '1';
       const who = card.querySelector<HTMLInputElement>('[data-name]')!.value.trim() || `acompañante ${i}`;
       rm.setAttribute('aria-label', `Quitar a ${who}`);
     });
+    // Every companion card counts against maxCompanions, coming or not.
     const left = max - companions;
     addBtn.hidden = max === 0 || left <= 0;
     addNote.textContent =
@@ -178,23 +204,30 @@ function mount(root: HTMLElement): () => void {
 
   function renderPersons(list: PersonDraft[]) {
     cards().forEach((c) => c.remove());
-    const people = list.length ? list : [{ fullName: inv?.primaryGuest ?? '', menu: 'adulto', allergies: '' }];
+    const people = list.length
+      ? list
+      : [{ fullName: inv?.primaryGuest ?? '', menu: 'adulto', allergies: '', coming: true, named: false }];
     people.slice(0, (inv?.maxCompanions ?? 0) + 1).forEach(addCard);
     updatePersons();
   }
 
+  /** Shows the trip question only when the bus is needed. */
+  function syncTransport() {
+    $('[data-trip]', form).hidden = checkedIn('bus') !== 'si';
+  }
+
   // ----- Reading and writing the form -----
   function read(): Draft {
-    const checked = (name: string) =>
-      form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
     return {
       attending: attending(),
-      people: cards().map((c) => ({
+      people: cards().map((c, i) => ({
         fullName: c.querySelector<HTMLInputElement>('[data-name]')!.value,
-        menu: c.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value ?? 'adulto',
+        menu: c.querySelector<HTMLInputElement>('[data-field="menu"] input:checked')?.value ?? 'adulto',
         allergies: c.querySelector<HTMLInputElement>('[data-allergies]')!.value,
+        coming: isComing(c, i),
+        named: c.dataset.named === '1',
       })),
-      transport: checked('transport'),
+      transport: transportFrom(checkedIn('bus'), checkedIn('trip')),
       lodging: $<HTMLInputElement>('#lodging').value,
       song: $<HTMLInputElement>('#song').value,
       messageYes: $<HTMLTextAreaElement>('#msg-yes').value,
@@ -209,14 +242,17 @@ function mount(root: HTMLElement): () => void {
       .querySelectorAll<HTMLInputElement>('input[name="attending"]')
       .forEach((r) => (r.checked = r.value === d.attending));
     renderPersons(d.people);
-    form
-      .querySelectorAll<HTMLInputElement>('input[name="transport"]')
-      .forEach((r) => (r.checked = r.value === d.transport));
+    const { bus, trip } = busFrom(d.transport);
+    form.querySelectorAll<HTMLInputElement>('input[name="bus"]').forEach((r) => (r.checked = r.value === bus));
+    form.querySelectorAll<HTMLInputElement>('input[name="trip"]').forEach((r) => (r.checked = r.value === trip));
+    syncTransport();
     $<HTMLInputElement>('#lodging').value = d.lodging;
     $<HTMLInputElement>('#song').value = d.song;
     $<HTMLTextAreaElement>('#msg-yes').value = d.messageYes;
     $<HTMLTextAreaElement>('#msg-no').value = d.messageNo;
     $<HTMLInputElement>('#email').value = d.email ?? '';
+    // The optional extras stay collapsed unless they already hold something.
+    $<HTMLDetailsElement>('[data-more]').open = !!(d.lodging || d.song || d.messageYes);
   }
 
   // ----- Validation -----
@@ -224,8 +260,10 @@ function mount(root: HTMLElement): () => void {
     const kind = f.dataset.field;
     if (kind === 'attending') return attending() ? null : 'Elijan una opción para seguir.';
     if (kind === 'transport') {
-      return form.querySelector('input[name="transport"]:checked') ? null : 'Elijan una opción de transporte.';
+      return transportFrom(checkedIn('bus'), checkedIn('trip')) ? null : 'Elijan si necesitan autobús.';
     }
+    // The "¿Viene?" choice always has a value (radio), so it never fails on its own.
+    if (kind === 'coming') return null;
     if (kind === 'menu') return f.querySelector('input:checked') ? null : 'Elijan un menú para esta persona.';
     if (kind === 'email') {
       return isValidOptionalEmail(f.querySelector<HTMLInputElement>('input')!.value)
@@ -271,21 +309,26 @@ function mount(root: HTMLElement): () => void {
   function contextOf(f: HTMLElement): string {
     const kind = f.dataset.field;
     if (kind === 'attending') return 'Asistencia';
-    if (kind === 'transport') return 'Transporte';
+    if (kind === 'transport') return 'Autobús';
     if (kind === 'code') return 'Código';
-    if (kind === 'email') return 'Email para la confirmación';
+    if (kind === 'email') return 'Copia por email';
     const who = f.closest<HTMLElement>('[data-person]')!.querySelector('[data-person-title]')!.textContent;
     return `${who}: ${kind === 'name' ? 'nombre completo' : 'menú'}`;
   }
 
+  /** Fields of one step that must pass before moving on. Cards marked "No viene" are not checked. */
   function validate(n: number): HTMLElement[] {
+    const comingCards = cards().filter((c, i) => isComing(c, i));
     const fields =
       n === 1
-        ? [$('[data-field="attending"]'), $('[data-field="email"]')]
-        : n === 3
-          ? [$('[data-field="transport"]')]
-          : n === 2
-            ? cards().flatMap((c) => $$('[data-field="name"], [data-field="menu"]', c))
+        ? [$('[data-field="attending"]')]
+        : n === 2
+          ? [
+              ...comingCards.flatMap((c) => $$('[data-field="name"], [data-field="menu"]', c)),
+              $('[data-field="transport"]'),
+            ]
+          : n === 3
+            ? [$('[data-field="email"]')]
             : [];
     const bad: HTMLElement[] = [];
     for (const f of fields) {
@@ -317,7 +360,7 @@ function mount(root: HTMLElement): () => void {
 
   // ----- Steps -----
   function renderProgress(n: number) {
-    const order = skipping() ? [1, 4] : [1, 2, 3, 4];
+    const order = skipping() ? [1, LAST_STEP] : [1, 2, LAST_STEP];
     bars.forEach((li, i) => {
       li.hidden = !order.includes(i + 1);
       li.classList.toggle('is-current', i === n - 1);
@@ -326,8 +369,8 @@ function mount(root: HTMLElement): () => void {
   }
 
   function go(requested: number, opts: { focus?: boolean; back?: boolean } = {}) {
-    // With "No" steps 2 and 3 do not exist: any jump to them lands on the summary.
-    const n = skipping() && (requested === 2 || requested === 3) ? 4 : requested;
+    // With "No" there is no Personas step: any jump to it lands on the summary.
+    const n = skipping() && requested === 2 ? LAST_STEP : requested;
     step = n;
     steps.forEach((s, i) => (s.hidden = i !== n - 1));
     const cur = steps[n - 1];
@@ -337,11 +380,12 @@ function mount(root: HTMLElement): () => void {
     renderProgress(n);
     homeLink.hidden = n !== 1;
     backBtn.hidden = n === 1;
-    existingNote.hidden = !(existing && n === 4);
+    existingNote.hidden = !(existing && n === LAST_STEP);
     errSummary.hidden = true;
     alertBox.hidden = true;
     whenNo.hidden = attending() !== 'no';
-    if (n === 4) renderSummary(summaryBox, read(), true);
+    syncTransport();
+    if (n === LAST_STEP) renderSummary(summaryBox, read(), true);
     actions();
     if (opts.focus !== false) $('.step__title', cur).focus();
     say(label.textContent!);
@@ -350,15 +394,13 @@ function mount(root: HTMLElement): () => void {
   function actions() {
     submitBtn.textContent = busy
       ? 'Enviando…'
-      : step === 1
-        ? attending() === 'no'
-          ? 'Enviar respuesta'
-          : 'Continuar'
-        : step === 4
-          ? existing
-            ? 'Guardar cambios'
+      : step === LAST_STEP
+        ? existing
+          ? 'Guardar cambios'
+          : skipping()
+            ? 'Enviar respuesta'
             : 'Confirmar asistencia'
-          : 'Continuar';
+        : 'Continuar';
     submitBtn.disabled = busy;
     submitBtn.setAttribute('aria-busy', String(busy));
     backBtn.disabled = busy;
@@ -374,29 +416,36 @@ function mount(root: HTMLElement): () => void {
       return `<div class="summary__group"><div class="summary__head"><p class="summary__title">${title}</p>${edit}</div>${extra}<dl class="summary__list">${dl}</dl></div>`;
     };
 
-    // The email sits in step 1, so it is part of the "Asistencia" group for both answers.
-    const emailRows: [string, string][] = (d.email ?? '').trim() ? [['Email', (d.email ?? '').trim()]] : [];
+    // On the editable summary the email has its own field right below, so it is not repeated here.
+    const email = (d.email ?? '').trim();
+    const emailRows: [string, string][] = !editable && email ? [['Email', email]] : [];
     if (d.attending !== 'yes') {
       const rows: [string, string][] = [['Respuesta', 'No podremos ir'], ...emailRows];
       if (d.messageNo.trim()) rows.push(['Mensaje', d.messageNo.trim()]);
       box.innerHTML = group('Asistencia', 1, rows);
       return;
     }
-    const people = d.people
+    const coming = sentPeople(d.people);
+    const people = coming
       .map((p, i) => {
         const name = p.fullName.trim() || (i ? `Acompañante ${i}` : 'Invitado principal');
         const meta = `${MENU[p.menu]} · ${p.allergies.trim() ? `Alergias: ${p.allergies.trim()}` : 'Sin alergias'}`;
         return `<div class="summary__person"><p class="summary__person-name">${esc(name)}</p><p class="summary__person-meta">${esc(meta)}</p></div>`;
       })
       .join('');
-    const logistics: [string, string][] = [['Transporte', TRANSPORT[d.transport] ?? 'Sin indicar']];
+    const notComing = d.people
+      .filter((p) => !p.coming)
+      .map((p) => p.fullName.trim() || 'Acompañante')
+      .join(', ');
+    const personRows: [string, string][] = notComing ? [['No vienen', notComing]] : [];
+    const logistics: [string, string][] = [['Autobús', TRANSPORT[d.transport] ?? 'Sin indicar']];
     if (d.lodging.trim()) logistics.push(['Alojamiento', d.lodging.trim()]);
     if (d.song.trim()) logistics.push(['Canción', d.song.trim()]);
     if (d.messageYes.trim()) logistics.push(['Mensaje', d.messageYes.trim()]);
     box.innerHTML =
       group('Asistencia', 1, [['Respuesta', 'Sí, allí estaremos'], ...emailRows]) +
-      group(d.people.length > 1 ? 'Personas' : 'Persona', 2, [], people) +
-      group('Logística', 3, logistics);
+      group(coming.length > 1 ? 'Personas' : 'Persona', 2, personRows, people) +
+      group('Logística', 2, logistics);
   }
 
   // ----- Draft -----
@@ -439,8 +488,9 @@ function mount(root: HTMLElement): () => void {
     const p: RsvpPayload = {
       code,
       attending: yes,
+      // Only the people who are coming (the principal first) are sent.
       people: yes
-        ? d.people.map((x, i) => ({
+        ? sentPeople(d.people).map((x, i) => ({
             fullName: x.fullName.trim(),
             role: i ? 'acompanante' : 'principal',
             menu: x.menu as RsvpPayload['people'][number]['menu'],
@@ -568,18 +618,19 @@ function mount(root: HTMLElement): () => void {
 
     if (res.closed) {
       $('[data-closed-summary]').hidden = !res.response;
-      if (res.response) renderSummary($('[data-closed-body]'), draftFrom(res.response), false);
+      if (res.response) renderSummary($('[data-closed-body]'), draftFrom(res.response, inv), false);
       setView('closed', true);
       return;
     }
     existing = !!res.response;
-    write(res.response ? draftFrom(res.response) : emptyDraft(inv.primaryGuest));
-    let start = existing ? 4 : 1;
+    write(res.response ? draftFrom(res.response, inv) : emptyDraft(inv));
+    let start = existing ? LAST_STEP : 1;
     const saved = loadDraft();
     if (saved) {
       write(saved);
       draftNote.hidden = false;
-      if (!existing) start = Math.min(Math.max(saved.step || 1, 1), 4);
+      // Drafts saved with the old four steps (step 4 = summary) land on the last step.
+      if (!existing) start = Math.min(Math.max(saved.step || 1, 1), LAST_STEP);
     }
     setView('form');
     go(start, { focus: false });
@@ -632,25 +683,28 @@ function mount(root: HTMLElement): () => void {
   });
   form.addEventListener('change', (e) => {
     fixCheck(e);
-    if ((e.target as HTMLElement).getAttribute('name') === 'attending') {
+    const target = e.target as HTMLElement;
+    const name = target.getAttribute('name');
+    if (name === 'attending') {
       whenNo.hidden = attending() !== 'no';
       renderProgress(step);
       actions();
     }
+    if (name === 'bus') syncTransport();
+    if (target.closest('[data-coming-field]')) updatePersons();
     queueSave();
   });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (busy) return;
-    if (step < 4) {
+    if (step < LAST_STEP) {
       const bad = validate(step);
       if (bad.length) return showErrors(bad);
-      if (step === 1 && skipping()) return void send(payload());
       return go(step + 1);
     }
-    // With "No" only attendance counts; with "Sí" the three previous steps are checked.
-    for (const n of skipping() ? [1] : [1, 2, 3]) {
+    // With "No" only attendance and the summary count; with "Sí" every step is checked.
+    for (const n of skipping() ? [1, LAST_STEP] : [1, 2, LAST_STEP]) {
       const bad = validate(n);
       if (bad.length) {
         go(n);
@@ -660,10 +714,12 @@ function mount(root: HTMLElement): () => void {
     void send(payload());
   });
 
-  backBtn.addEventListener('click', () => go(step === 4 && skipping() ? 1 : Math.max(1, step - 1), { back: true }));
+  backBtn.addEventListener('click', () =>
+    go(step === LAST_STEP && skipping() ? 1 : Math.max(1, step - 1), { back: true }),
+  );
 
   addBtn.addEventListener('click', () => {
-    addCard({ fullName: '', menu: 'adulto', allergies: '' });
+    addCard({ fullName: '', menu: 'adulto', allergies: '', coming: true, named: false });
     updatePersons();
     cards().at(-1)!.querySelector<HTMLInputElement>('[data-name]')!.focus();
     queueSave();
@@ -687,8 +743,8 @@ function mount(root: HTMLElement): () => void {
   $('[data-discard]').addEventListener('click', () => {
     clearDraft();
     if (!inv) return;
-    write(lastResponse ? draftFrom(lastResponse) : emptyDraft(inv.primaryGuest));
-    go(existing ? 4 : 1, { focus: false });
+    write(lastResponse ? draftFrom(lastResponse, inv) : emptyDraft(inv));
+    go(existing ? LAST_STEP : 1, { focus: false });
     say('Borrador descartado.');
   });
 
@@ -706,7 +762,7 @@ function mount(root: HTMLElement): () => void {
   $('[data-edit]').addEventListener('click', () => {
     existing = true;
     setView('form');
-    go(4);
+    go(LAST_STEP);
   });
   $('[data-ics]').addEventListener('click', () => {
     void import('../lib/rsvp-ics').then((m) => m.downloadIcs(code));

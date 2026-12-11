@@ -26,8 +26,10 @@ var MENUS = ['adulto', 'infantil', 'vegetariano'];
 var TRANSPORTS = ['ida', 'vuelta', 'ambos', 'no'];
 var ROLE_PRINCIPAL = 'principal';
 var ROLE_COMPANION = 'acompanante';
-var INV_HEADERS = ['codigo', 'nombre_invitacion', 'invitado_principal', 'acompanantes_max',
+var INV_HEADERS = ['codigo', 'nombre_invitacion', 'invitado_principal', 'acompanantes_max', 'acompanantes',
   'fin_de_semana', 'grupo', 'notas', 'enlace', 'estado'];
+// "acompanantes" (names separated by commas) is optional: a sheet without it has no named companions.
+var MAX_NAMED_COMPANIONS = 10;
 var RESP_HEADERS = ['fecha', 'codigo', 'nombre_invitacion', 'version', 'asiste', 'nombre_completo',
   'rol', 'menu', 'alergias', 'transporte', 'alojamiento', 'cancion', 'mensaje', 'email', 'vigente'];
 // Sheets created before the email column existed lack it: the code skips it instead of failing.
@@ -38,6 +40,14 @@ var LIMITS = { lodging: 200, song: 200, message: 1000, fullName: 120, allergies:
 var EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 var MENU_LABEL = { adulto: 'Adulto', infantil: 'Infantil', vegetariano: 'Vegetariano' };
 var TRANSPORT_LABEL = { ida: 'Ida', vuelta: 'Vuelta', ambos: 'Ambos', no: 'No' };
+// Invitados tab (generated): labels for the people in the list.
+var SHEET_GUESTS = 'Invitados';
+var GUEST_HEADERS = ['invitación', 'código', 'nombre', 'rol', 'estado', 'menú', 'alergias', 'transporte', 'alojamiento', 'grupo'];
+var GUEST_STATUS = { viene: '✅ Viene', noViene: '❌ No viene', pendiente: '⏳ Pendiente' };
+var GUEST_ROLE_MAIN = 'principal';
+var GUEST_ROLE_PLUS = 'acompañante';
+var GUEST_NO_NAME = '(+1 sin nombre)';
+var TRANSPORT_GUEST_LABEL = { ambos: 'Ida y vuelta', ida: 'Solo ida', vuelta: 'Solo vuelta', no: 'No' };
 var GUEST_EDIT_UNTIL = '30 de abril de 2027';
 // Control chars, bidi controls, zero-width chars and BOM: replaced by a space.
 var INVISIBLE_CODES = [0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2028, 0x2029, 0x2066, 0x2067, 0x2068, 0x2069, 0xFEFF];
@@ -92,6 +102,7 @@ function doPost(e) {
     var saved;
     try {
       saved = writeResponse_(code, inv, v.data);
+      rebuildGuestsSafe_(); // never throws: a broken Invitados tab must not fail the save
     } finally {
       lock.releaseLock();
     }
@@ -191,12 +202,23 @@ function table_(name) {
 
 // ---------------------------------------------------------------- reads
 
+// "Luis Prueba, Marta Prueba" → ["Luis Prueba", "Marta Prueba"]. Trimmed, empties dropped, max 10.
+function parseCompanions_(v) {
+  return cellStr_(v).split(',').map(function (s) { return clean_(s); })
+    .filter(function (s) { return s !== ''; })
+    .slice(0, MAX_NAMED_COMPANIONS);
+}
+
+// maxCompanions is the effective number of companion slots: the declared max, or the named list if longer.
 function invitationFromRow_(m, row) {
+  var companions = m.acompanantes === undefined ? [] : parseCompanions_(row[m.acompanantes]);
+  var declared = parseInt(row[m.acompanantes_max], 10) || 0;
   return {
     code: normCode_(row[m.codigo]),
     name: cellStr_(row[m.nombre_invitacion]),
     primaryGuest: cellStr_(row[m.invitado_principal]),
-    maxCompanions: parseInt(row[m.acompanantes_max], 10) || 0,
+    companions: companions,
+    maxCompanions: Math.max(declared, companions.length),
     weekend: isYes_(row[m.fin_de_semana])
   };
 }
@@ -214,7 +236,11 @@ function findInvitation_(code) {
 
 // Latest vigente response for a code, in the POST shape (without code).
 function currentResponse_(code) {
-  var t = table_(SHEET_RESP);
+  return responseFrom_(table_(SHEET_RESP), code);
+}
+
+// Same as currentResponse_, on an already-read Respuestas table (used by rebuildGuests_ to read it once).
+function responseFrom_(t, code) {
   need_(t.map, RESP_REQUIRED_HEADERS);
   var m = t.map;
   var rows = t.rows.filter(function (r) {
@@ -605,6 +631,7 @@ function onOpen() {
     .addItem('Generar códigos', 'generateCodes')
     .addItem('Rellenar enlaces', 'fillLinks')
     .addItem('Configurar hoja', 'setup')
+    .addItem('Actualizar invitados', 'updateGuests')
     .addItem('Probar email', 'testEmail')
     .addToUi();
 }
@@ -716,6 +743,7 @@ function setup() {
   inv.getRange(2, im.estado + 1, MAX_ROWS - 1, 1).setFormulas(statusFormulas);
 
   writeResumen_(sum, headerMap_(inv), rm);
+  rebuildGuests_();
   SpreadsheetApp.getUi().alert('Hoja configurada.');
 }
 
@@ -770,6 +798,121 @@ function writeResumen_(sum, im, rm) {
   sum.getRange(2, 6).setFormula(ifEmpty('FILTER(' + I('codigo') + '&" · "&' + I('nombre_invitacion') + ',' +
     I('estado') + '="pendiente")'));
   sum.getRange(1, 1, 1, 6).setFontWeight('bold');
+}
+
+// ---------------------------------------------------------------- Invitados (generated tab)
+
+function guestsSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName(SHEET_GUESTS) || ss.insertSheet(SHEET_GUESTS);
+}
+
+function guestRow_(name, role, status, extra) {
+  return Object.assign({ name: name, role: role, status: status, menu: '', allergies: '', transport: '', lodging: '' }, extra || {});
+}
+
+// The Invitados rows for one invitation, in display order: principal first, then companions.
+// current is the vigente response (responseFrom_ shape) or null.
+function guestRowsFor_(inv, current) {
+  var out = [];
+  var pending = GUEST_STATUS.pendiente;
+  var notComing = GUEST_STATUS.noViene;
+  if (!current) {
+    out.push(guestRow_(inv.primaryGuest, GUEST_ROLE_MAIN, pending));
+    inv.companions.forEach(function (n) { out.push(guestRow_(n, GUEST_ROLE_PLUS, pending)); });
+    for (var i = 0; i < inv.maxCompanions - inv.companions.length; i++) {
+      out.push(guestRow_(GUEST_NO_NAME, GUEST_ROLE_PLUS, pending));
+    }
+    return out;
+  }
+  if (!current.attending) {
+    out.push(guestRow_(inv.primaryGuest, GUEST_ROLE_MAIN, notComing));
+    inv.companions.forEach(function (n) { out.push(guestRow_(n, GUEST_ROLE_PLUS, notComing)); });
+    return out;
+  }
+  var transport = TRANSPORT_GUEST_LABEL[current.transport] || '';
+  var present = Object.create(null);
+  current.people.forEach(function (p) {
+    present[key_(p.fullName)] = true;
+    out.push(guestRow_(p.fullName, p.role === ROLE_PRINCIPAL ? GUEST_ROLE_MAIN : GUEST_ROLE_PLUS, GUEST_STATUS.viene, {
+      menu: MENU_LABEL[p.menu] || '',
+      allergies: p.allergies,
+      transport: transport,
+      lodging: current.lodging
+    }));
+  });
+  // Named companions who are not in the response: not coming. Unused unnamed slots are left out.
+  inv.companions.forEach(function (n) {
+    if (!present[key_(n)]) out.push(guestRow_(n, GUEST_ROLE_PLUS, notComing));
+  });
+  return out;
+}
+
+// Rebuilds the whole Invitados tab (rows 2+ cleared, one setValues for the rows) and the L:M totals.
+// Totals are COUNTIF(S) formulas over the tab, so they stay live between rebuilds.
+function rebuildGuests_() {
+  var inv = table_(SHEET_INV);
+  need_(inv.map, ['codigo', 'nombre_invitacion', 'invitado_principal', 'acompanantes_max', 'fin_de_semana']);
+  var resp = table_(SHEET_RESP);
+  need_(resp.map, RESP_REQUIRED_HEADERS);
+
+  var rows = [];
+  inv.rows.forEach(function (r) {
+    var code = normCode_(r[inv.map.codigo]);
+    if (!code) return;
+    var invitation = invitationFromRow_(inv.map, r);
+    var group = inv.map.grupo === undefined ? '' : cellStr_(r[inv.map.grupo]);
+    guestRowsFor_(invitation, responseFrom_(resp, code)).forEach(function (g) {
+      rows.push([invitation.name, code, g.name, g.role, g.status, g.menu, g.allergies, g.transport, g.lodging, group]);
+    });
+  });
+
+  var sh = guestsSheet_();
+  var width = GUEST_HEADERS.length;
+  var last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, 13).clearContent(); // A:M, so the old totals go too
+  sh.getRange(1, 1, 1, width).setValues([GUEST_HEADERS]);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, width).setFontWeight('bold');
+  if (rows.length) {
+    sh.getRange(2, 1, rows.length, width).setValues(rows.map(function (r) {
+      return r.map(function (v) { return cell_(String(v)); });
+    }));
+  }
+
+  var st = absRange_(4); // estado (column E)
+  var menu = absRange_(5); // menú (column F)
+  var transport = absRange_(7); // transporte (column H)
+  var viene = '"' + GUEST_STATUS.viene + '"';
+  sh.getRange(1, 12, 7, 2).setFormulas([
+    ['Asistentes confirmados', '=COUNTIF(' + st + ',' + viene + ')'],
+    ['No vienen', '=COUNTIF(' + st + ',"' + GUEST_STATUS.noViene + '")'],
+    ['Pendientes', '=COUNTIF(' + st + ',"' + GUEST_STATUS.pendiente + '")'],
+    ['Menú adulto', '=COUNTIFS(' + st + ',' + viene + ',' + menu + ',"' + MENU_LABEL.adulto + '")'],
+    ['Menú infantil', '=COUNTIFS(' + st + ',' + viene + ',' + menu + ',"' + MENU_LABEL.infantil + '")'],
+    ['Menú vegetariano', '=COUNTIFS(' + st + ',' + viene + ',' + menu + ',"' + MENU_LABEL.vegetariano + '")'],
+    ['Necesitan autobús', '=COUNTIFS(' + st + ',' + viene + ',' + transport + ',"<>' + TRANSPORT_GUEST_LABEL.no + '")']
+  ]);
+}
+
+// Called after every saved RSVP (inside the lock). A failure is logged and never fails the save.
+function rebuildGuestsSafe_() {
+  try {
+    rebuildGuests_();
+  } catch (err) {
+    console.error('rebuildGuests: ' + err);
+  }
+}
+
+// Menu action: same rebuild as after an RSVP, with a visible result.
+function updateGuests() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    rebuildGuests_();
+    ui.alert('Invitados actualizados.');
+  } catch (err) {
+    ui.alert('No se pudo actualizar Invitados: ' + err);
+  }
 }
 
 // Sends a test email to NOTIFY_TO. Surfaces errors (unlike the RSVP notification).

@@ -13,6 +13,7 @@ const INVITATION: Invitation = {
   code: 'TEST02',
   name: 'Familia López',
   primaryGuest: 'Marta López',
+  companions: ['Pablo Prueba'],
   maxCompanions: 1,
   weekend: true,
 };
