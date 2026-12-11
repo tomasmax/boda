@@ -3,7 +3,8 @@
 import { fetchInvitation, rsvpNotConfigured, submitRsvp } from '../lib/rsvp-api';
 import type { ApiContext, ApiResponse, Invitation, ResponseBody, RsvpPayload } from '../lib/rsvp-api';
 import { isValidOptionalEmail } from '../lib/rsvp-email';
-import { busFrom, initialPeople, sentPeople, transportFrom } from '../lib/rsvp-people';
+import { initialPeople, sentPeople } from '../lib/rsvp-people';
+import { busFrom, transportFrom } from '../lib/rsvp-transport';
 import type { PersonState } from '../lib/rsvp-people';
 import { withBase } from '../lib/url';
 import { onPage } from './page';
