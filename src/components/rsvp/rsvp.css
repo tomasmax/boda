@@ -787,31 +787,40 @@ fieldset.field[data-trip] {
   margin-block-start: var(--space-2);
 }
 
-/* Optional extras (lodging, song, message) under the bus question */
+/* Optional extras (lodging, song, message) under the bus question.
+   Closed: an outlined button. Open: the whole thing becomes its own card (surface colour, like the person cards). */
 .more {
-  display: grid;
-  gap: var(--space-4);
   min-inline-size: 0;
-  padding-block-start: var(--space-5);
-  border-block-start: var(--rule-w) solid var(--c-line);
+  border: var(--rule-w) solid var(--c-line-strong);
+  border-radius: 2px;
+  transition:
+    background-color var(--motion-200) var(--ease-out),
+    border-color var(--motion-200) var(--ease-out);
+}
+
+.more[open] {
+  background: var(--c-surface-1);
+  border-color: var(--c-line);
+  box-shadow: var(--inset-surface);
 }
 
 .more__summary {
-  /* Looks like a secondary button: full-width row, text left, chevron right */
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   min-block-size: 56px;
   padding: var(--space-3) var(--space-4);
-  border: var(--rule-w) solid var(--c-line-strong);
-  border-radius: 2px;
   cursor: pointer;
   transition: background-color var(--motion-150) var(--ease-out);
 }
 
-.more__summary:hover {
+.more:not([open]) .more__summary:hover {
   background: var(--c-surface-1);
+}
+
+.more[open] .more__summary {
+  border-block-end: var(--rule-w) solid var(--c-line);
 }
 
 .more__text {
@@ -824,14 +833,11 @@ fieldset.field[data-trip] {
   outline-offset: 3px;
 }
 
-.more[open] .more__summary {
-  margin-block-end: var(--space-4);
-}
-
 .more__body {
   display: grid;
   gap: var(--space-6);
   min-inline-size: 0;
+  padding: var(--space-5) var(--space-4);
 }
 
 /* Note shown while a slow submission is still running (scripts/rsvp.ts) */
@@ -913,6 +919,7 @@ fieldset.field[data-trip] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .more,
   .more__chevron,
   .more__summary,
   .more::details-content {
